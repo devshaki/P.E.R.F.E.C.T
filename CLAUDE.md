@@ -4,10 +4,10 @@ This repo is the owner's Claude Code setup: a marketplace with two plugins, an i
 
 ## Map
 - `plugins/perfect/`: the main plugin.
-  - `commands/p.md`: the `/p` front door.
+  - `commands/perfect.md`: the `/perfect` front door, the only plugin entry in the `/` menu (skills are `user-invocable: false`).
   - `skills/`: project-conventions, ui-harness, angular, nestjs, ui-design, clean-code, workflow, ship.
   - `hooks/hooks.json` wires the `scripts/` hooks:
-    - `events.mjs`: zero-token event bus. It writes `~/.claude/perfect/state.json` and `events.jsonl`, tracking mood, helpers and job progress from TaskCreate/TaskUpdate/TodoWrite.
+    - `events.mjs`: zero-token event bus. It writes `~/.claude/perfect/state.json` and `events.jsonl`, tracking mood, helpers and job progress from TaskCreate/TaskUpdate/TodoWrite and the desktop app's `mcp__ccd_turn__update_plan` (shared `applyPlan` in `world/scene.js`). Every write goes through the locked `updateState` in `lib.mjs`.
     - `guard.mjs`: asks before a new file breaks `perfect-locations` in a project's `.claude/conventions.md`.
     - `prompt.mjs`: budget-level notes, the "I don't have more" switch, the taste-feedback nudge. It also reads `limits.json` and ticks dynamic mode.
     - `post-edit.mjs`: Prettier/ESLint on the touched file plus the slop scan.
