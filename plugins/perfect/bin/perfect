@@ -63,7 +63,7 @@ const commands = {
     check('global rules', fs.existsSync(path.join(lib.CLAUDE_DIR, 'CLAUDE.md')), 'run install.sh');
     const themes = fs.readdirSync(path.join(ROOT, 'themes')).filter((f) => f.endsWith('.json')).length;
     check(`themes shipped by the plugin (${themes})`, themes >= 6, 'reinstall the perfect plugin');
-    check('graphify (optional)', has('graphify'), 'pip install graphifyy  # token-cheap code graph');
+    check('graphify (optional)', has('graphify'), process.platform === 'darwin' ? 'brew install pipx && pipx install graphifyy' : 'pipx install graphifyy  (or: python3 -m pip install --user graphifyy)');
     const plugins = spawnSync('claude', ['plugin', 'list'], { encoding: 'utf8', timeout: 20e3 }).stdout || '';
     for (const p of ['perfect', 'impeccable', 'context7', 'playwright', 'typescript-lsp']) {
       check(`plugin ${p}`, plugins.includes(p), `claude plugin install ${p}@…  (see install.sh)`);
