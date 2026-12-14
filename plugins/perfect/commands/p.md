@@ -22,7 +22,7 @@ Route by the first word of the arguments. Keep your own output short.
 | `taste` | Run `perfect taste` and show it. Offer to edit or prune entries. |
 | `status`, `doctor`, `stats` | Run `perfect <word>` and show the output as-is. For doctor, offer to fix what is red. |
 | `buddy …` | Run `perfect buddy …`. With no args, show the buddy and the options (name, species: blob, bot, cat, owl, ghost; on/off). |
-| `world [classroom\|pitcrew]` | Tell the user to run `perfect world <kind>` in their own terminal (it serves http://localhost:4747). Do not start a server yourself unless asked. |
+| `world [classroom\|pitcrew]` | In the desktop app: tell the user to type `/world <kind>` (side pane). In a terminal: `perfect world <kind>` serves http://localhost:4747. Do not start a server yourself unless asked. |
 | `theme` | List the themes (Launch, Panther, Midnight Neon, Desert, Paper, Mono Pro) and say: pick one in `/theme`, and match the status line with `perfect palette <launch\|panther\|neon\|desert\|paper\|mono>`. |
 | `tutorial` | Open `docs/index.html` from the claude-setup repo (path in `~/.claude/perfect/config.json` → `repo`). Then offer a hands-on 3-step tour: `/p learn` → a tiny `/p ui` → `/p ship` on a scratch branch. |
 | anything else | Treat it as a task in plain words and pick the matching skill (angular, nestjs, ui-design, workflow, …). |

@@ -191,7 +191,7 @@ footer{color:var(--muted);font-size:14px}
     <div class="cmd"><code>git clone https://github.com/devshaki/P.E.R.F.E.C.T ~/claude-setup</code><button class="copy" data-copy="git clone https://github.com/devshaki/P.E.R.F.E.C.T ~/claude-setup">Copy</button></div>
     <div class="cmd"><code>~/claude-setup/install.sh</code><button class="copy" data-copy="~/claude-setup/install.sh">Copy</button></div>
     <div class="status mono"><span class="a">(•̀ᴗ•́) Nova</span> Lv4 on it │ 🟢 ⚡steady │ <span class="i">Opus 5.5 ·high</span> │ <span class="g">▰▰▰▰</span>▱▱▱▱▱▱ 42% │ 5h 31% ⏱2h10 │ $1.84 │ ⎇ feat/filters │ 👥 5</div>
-    <p class="note">That is the status line: your buddy, budget level, model and effort, context, 5-hour window, cost, branch and helpers at work. It costs zero tokens.</p>
+    <p class="note">That is the terminal status line: your buddy, budget level, model and effort, context, 5-hour window, cost, branch and helpers at work. In the desktop app the same facts sit in a row above the prompt box. Zero tokens either way.</p>
   </div>
   <div class="scene">${scene('pitcrew')}</div>
 </div></header>

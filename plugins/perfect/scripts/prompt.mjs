@@ -1,11 +1,17 @@
 #!/usr/bin/env node
 // UserPromptSubmit: tells Claude about budget changes (once per change, ~20 tokens)
 // and switches the clarify-first protocol to "investigate yourself" on request.
-import { config, emitContext, readJSON, readStdinJSON, saveConfig, STATE_FILE } from './lib.mjs';
-import { LEVELS, roles } from './modes.mjs';
+import path from 'node:path';
+import { config, emitContext, readJSON, readStdinJSON, saveConfig, STATE_DIR, STATE_FILE } from './lib.mjs';
+import { LEVELS, roles, tickDynamic } from './modes.mjs';
 
 const input = await readStdinJSON();
 const notes = [];
+
+// The desktop app has no status line; its perfect-desk mod forwards usage here instead.
+const limits = readJSON(path.join(STATE_DIR, 'limits.json'), null);
+if (limits?.rate_limits && Date.now() - limits.at < 20 * 60e3) tickDynamic(limits.rate_limits);
+
 const cfg = config();
 
 if (cfg.announced === false && cfg.level != null) {

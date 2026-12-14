@@ -144,3 +144,23 @@ test('scene: desktop copy matches, and both worlds render job progress', async (
   assert.match(renderScene({ world: 'pitcrew', job, helpers: [] }), /1\/2/);
   assert.match(renderScene({ world: 'classroom', job, helpers: [] }), /1\/2 done/);
 });
+
+test('desktop bridge: limits.json from the desk mod drives dynamic mode on each prompt', () => {
+  const cfg = tmp('bridge');
+  fs.mkdirSync(path.join(cfg, 'perfect'), { recursive: true });
+  fs.writeFileSync(path.join(cfg, 'perfect', 'config.json'), JSON.stringify({ mode: 'dynamic', level: 3 }));
+  const resets = new Date(Date.now() + 30 * 60e3).toISOString();
+  fs.writeFileSync(
+    path.join(cfg, 'perfect', 'limits.json'),
+    JSON.stringify({ at: Date.now(), rate_limits: { five_hour: { used_percentage: 30, resets_at: resets } } }),
+  );
+  const env = { CLAUDE_CONFIG_DIR: cfg };
+  hook('prompt.mjs', { prompt: 'hi' }, env); // first reading: pending
+  const pending = JSON.parse(fs.readFileSync(path.join(cfg, 'perfect', 'config.json'), 'utf8'));
+  assert.equal(pending.pending, 5);
+  pending.pendingSince = Date.now() - 61e3; // held for a minute
+  fs.writeFileSync(path.join(cfg, 'perfect', 'config.json'), JSON.stringify(pending));
+  const out = hook('prompt.mjs', { prompt: 'next' }, env);
+  assert.match(JSON.parse(out).hookSpecificOutput.additionalContext, /Budget level: plenty/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(cfg, 'settings.json'), 'utf8')).model, 'opus');
+});

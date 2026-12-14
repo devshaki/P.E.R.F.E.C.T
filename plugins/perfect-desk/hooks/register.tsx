@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
 
-import type { Helper, Job, Moment } from '../types'
+import type { Helper, Hud, Job, Moment } from '../types'
 import { makeColors } from './make-colors.js'
 import { jobSummary, renderScene, WORLDS } from './scene.js'
 
@@ -12,6 +12,7 @@ const WORLD_KEY = 'perfect-desk.world'
 const helpers = atom({ plugin: 'perfect-desk', key: 'helpers' } as const, [] as Helper[], { shape: 'helpers-1' })
 const mainTool = atom({ plugin: 'perfect-desk', key: 'mainTool' } as const, '', { shape: 'main-1' })
 const moment = atom({ plugin: 'perfect-desk', key: 'moment' } as const, null as Moment | null, { shape: 'moment-1' })
+const hud = atom({ plugin: 'perfect-desk', key: 'hud' } as const, null as Hud | null, { shape: 'hud-1' })
 const job = atom({ plugin: 'perfect-desk', key: 'job' } as const, { goal: '', tasks: [] } as Job, { shape: 'job-1' })
 
 // ---------- looks: the app-wide twin of each terminal theme ----------
@@ -81,6 +82,62 @@ async function trackTasks($: EngineInterface, e: object) {
   })
 }
 
+// ---------- status row: the desktop twin of the terminal status line ----------
+// The terminal status line never runs in the desktop app, so this mod forwards the live
+// usage readings to ~/.claude/perfect/limits.json; the perfect plugin's prompt hook turns
+// them into the dynamic budget level. Files are the same ones the terminal side uses.
+const LEVELS = [['🔴', 'critical'], ['🟠', 'tight'], ['🟡', 'careful'], ['🟢', 'steady'], ['🔵', 'good'], ['🟣', 'plenty']] as const
+const FACES: Record<string, string> = {
+  hello: '(◕ᴗ◕)', idle: '(•ᴗ•)', thinking: '(ò_ó)', working: '(•̀ᴗ•́)', asking: '(°o°)', proud: '(^ᴗ^)',
+  celebrating: '(★▽★)', grumpy: '(ಠ_ಠ)', oops: '(×_×)', sweating: '(°﹏°)', tidying: '(¬‿¬)', sleeping: '(-ω-)', hyped: '(✧▽✧)',
+}
+
+async function stateDir($: EngineInterface) {
+  const home = (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE')) ?? ''
+  const base = (await $.env.get('CLAUDE_CONFIG_DIR')) ?? `${home}/.claude`
+  return `${base}/perfect`
+}
+
+async function readFileJson($: EngineInterface, path: string): Promise<Record<string, unknown>> {
+  try {
+    return JSON.parse(await $.fs.read(path)) as Record<string, unknown>
+  } catch {
+    return {}
+  }
+}
+
+const num = (v: unknown) => (typeof v === 'number' ? v : null)
+
+async function refreshHud($: EngineInterface, usage?: { ctx?: number; five?: number | null; fiveResetMin?: number | null }) {
+  const dir = await stateDir($)
+  const state = await readFileJson($, `${dir}/state.json`)
+  const cfg = await readFileJson($, `${dir}/config.json`)
+  const bud = await readFileJson($, `${dir}/buddy.json`)
+  const jobState = (state.job ?? {}) as { tasks?: { status?: string }[] }
+  const tasks = jobState.tasks ?? []
+  const prev = await read($, hud)
+  const ctx = usage?.ctx ?? prev?.ctx ?? 0
+  const age = Date.now() - (num(state.moodAt) ?? 0)
+  let mood = typeof state.mood === 'string' ? state.mood : 'idle'
+  if (!['celebrating', 'grumpy', 'oops', 'proud', 'hello', 'asking'].includes(mood) || age > 45e3) {
+    mood = ctx >= 70 ? 'sweating' : state.busy ? 'working' : mood === 'asking' ? 'asking' : 'idle'
+  }
+  await update($, hud, () => ({
+    face: FACES[mood] ?? FACES.idle ?? '(•ᴗ•)',
+    name: typeof bud.name === 'string' ? bud.name : 'Nova',
+    mood,
+    level: num(cfg.level) ?? 3,
+    mode: typeof cfg.mode === 'string' ? cfg.mode : 'dynamic',
+    ctx,
+    five: usage?.five !== undefined ? usage.five : prev?.five ?? null,
+    fiveResetMin: usage?.fiveResetMin !== undefined ? usage.fiveResetMin : prev?.fiveResetMin ?? null,
+    done: tasks.filter((t) => t.status === 'completed').length,
+    total: tasks.length,
+  }))
+}
+
+const fmtMin = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m)}m`)
+
 // ---------- hooks ----------
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
@@ -107,7 +164,45 @@ export const register: Register = (on) => {
     return { text: placed.isPlaced ? 'World pane open.' : 'This surface draws no panes; in a terminal run `perfect world`.' }
   })
 
+  on('session.measure', async ($, e, next) => {
+    const limits: Record<string, { used_percentage: number; resets_at?: string }> = {}
+    for (const r of e.rateLimits) limits[r.kind] = { used_percentage: r.percentUsed, resets_at: r.resetsAt }
+    if (e.rateLimits.length) {
+      await $.fs.write(`${await stateDir($)}/limits.json`, JSON.stringify({ at: Date.now(), rate_limits: limits }))
+    }
+    const five = e.rateLimits.find((r) => r.kind === 'five_hour')
+    const fiveResetMin = five?.resetsAt ? Math.max(0, (Date.parse(five.resetsAt) - Date.now()) / 60e3) : null
+    const pct = e.context.percent
+    await refreshHud($, { ctx: typeof pct === 'number' ? Math.round(pct) : undefined, five: five ? Math.round(five.percentUsed) : null, fiveResetMin })
+    return next(e)
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    await refreshHud($)
+    return next(e)
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    const hd = await read($, hud)
+    if (!hd || e.props.hasSurvey || e.props.isCollapsed) return next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    const [icon, levelName] = LEVELS[hd.level] ?? LEVELS[3]
+    const parts = [
+      `${icon} ${hd.mode === 'dynamic' ? `⚡${levelName}` : hd.mode}`,
+      `ctx ${hd.ctx}%`,
+      ...(hd.five !== null ? [`5h ${hd.five}%${hd.fiveResetMin !== null ? ` ⏱${fmtMin(hd.fiveResetMin)}` : ''}`] : []),
+      ...(hd.total ? [`job ${hd.done}/${hd.total}`] : []),
+    ]
+    return (
+      <Box>
+        <Text color={hd.mood === 'grumpy' || hd.mood === 'oops' ? 'red' : hd.mood === 'celebrating' ? 'green' : undefined}>{`${hd.face} ${hd.name} `}</Text>
+        <Text dimColor>{parts.join('  ·  ')}</Text>
+      </Box>
+    )
+  })
+
   on('prompt.submit', async ($, e, next) => {
+    await refreshHud($)
     const text = asString(field(e, 'text'), '').trim().split('\n')[0] ?? ''
     if (text.length >= 25 && !text.startsWith('/')) {
       await update($, job, (j) => ({ goal: text.slice(0, 90), tasks: j.tasks.some((t) => t.status !== 'completed') ? j.tasks : [] }))
