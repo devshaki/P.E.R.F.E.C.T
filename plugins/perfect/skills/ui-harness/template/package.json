@@ -1,0 +1,7 @@
+{
+  "name": "ui-harness",
+  "private": true,
+  "type": "module",
+  "description": "Isolated Playwright harness for Claude. Does not touch the project's dependencies.",
+  "dependencies": { "playwright": "^1.55.0" }
+}

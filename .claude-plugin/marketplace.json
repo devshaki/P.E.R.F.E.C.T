@@ -1,0 +1,21 @@
+{
+  "name": "perfect",
+  "owner": {
+    "name": "devshaki"
+  },
+  "metadata": {
+    "description": "P.E.R.F.E.C.T: a token-lean, convention-following, alive Claude Code setup."
+  },
+  "plugins": [
+    {
+      "name": "perfect",
+      "source": "./plugins/perfect",
+      "description": "One front door (/p), model modes, project-convention learning, reusable UI harness, Angular/NestJS/design skills, quality hooks, themes and a living companion."
+    },
+    {
+      "name": "perfect-desk",
+      "source": "./plugins/perfect-desk",
+      "description": "Desktop app add-on: live World pane (Classroom / Pit Crew) with job progress, and app-wide looks matching the themes."
+    }
+  ]
+}

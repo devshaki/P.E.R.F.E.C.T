@@ -1,0 +1,3 @@
+{
+  "rooms": { "path": "/home/rooms", "waitFor": "app-room-list" }
+}

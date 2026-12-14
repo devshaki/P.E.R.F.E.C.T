@@ -1,0 +1,3 @@
+[
+  { "url": "**/api/rooms", "status": 200, "body": [{ "id": "r1", "name": "Demo room" }] }
+]

@@ -1,0 +1,13 @@
+{
+  "baseUrl": "http://localhost:4200",
+  "home": "/",
+  "viewport": "1440x900",
+  "login": {
+    "path": "/login",
+    "steps": [
+      { "fill": "input[formcontrolname=username]", "env": "UI_USER", "value": "dev-user" },
+      { "fill": "input[type=password]", "env": "UI_PASS", "value": "dev-pass" },
+      { "click": "button[type=submit]" }
+    ]
+  }
+}

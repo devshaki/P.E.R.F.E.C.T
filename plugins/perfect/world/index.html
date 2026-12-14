@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P.E.R.F.E.C.T · World</title>
+<style>
+  :root { --accent:#ff5a00; --text:#ece9e2; --muted:#928e85; --ok:#3fbf6f; --warn:#f0b429; --bad:#e5484d; --bg:#141413; --panel:#1b1b19; --rule:#2c2b28; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:13px/1.45 ui-sans-serif, system-ui, "Segoe UI", sans-serif; display:grid; grid-template-columns:1fr 300px; height:100vh; }
+  main { display:grid; place-items:center; padding:24px; min-width:0; }
+  #stage { width:100%; max-width:1200px; aspect-ratio:16/9; }
+  #stage svg { width:100%; height:100%; display:block; border-radius:12px; box-shadow:0 0 0 1px var(--rule), 0 20px 50px #0006; }
+  aside { border-left:1px solid var(--rule); background:var(--panel); display:flex; flex-direction:column; min-height:0; }
+  header { padding:18px 18px 14px; border-bottom:1px solid var(--rule); }
+  .buddy { font:700 22px/1 ui-monospace, monospace; color:var(--accent); }
+  .name { font-weight:700; font-size:15px; margin-top:8px; }
+  .sub { color:var(--muted); font-size:12px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .chip { border:1px solid var(--rule); border-radius:999px; padding:2px 9px; font-size:11px; color:var(--muted); }
+  section { padding:14px 18px; border-bottom:1px solid var(--rule); }
+  h2 { margin:0 0 8px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+  .role { display:flex; justify-content:space-between; font:12px/1.9 ui-monospace, monospace; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+  .worlds { display:flex; gap:6px; }
+  .worlds a { color:var(--muted); text-decoration:none; font-size:12px; border:1px solid var(--rule); border-radius:6px; padding:3px 10px; }
+  .worlds a.on { color:var(--bg); background:var(--accent); border-color:var(--accent); font-weight:600; }
+  #feed { flex:1; overflow:auto; padding:6px 18px 14px; font:11.5px/1.65 ui-monospace, monospace; }
+  #feed div { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #feed b { color:var(--text); font-weight:600; }
+  .goal { font-weight:600; margin-bottom:8px; }
+  .bar { height:6px; border-radius:3px; background:var(--rule); overflow:hidden; margin-bottom:6px; }
+  .bar i { display:block; height:100%; background:var(--accent); transition:width .4s; }
+  #job ul { list-style:none; margin:8px 0 0; padding:0; max-height:160px; overflow:auto; font-size:12px; }
+  #job li { display:flex; gap:7px; padding:2px 0; color:var(--muted); }
+  #job li span { width:12px; flex:none; text-align:center; }
+  #job li.completed { color:var(--muted); text-decoration:line-through; text-decoration-color:#fff3; }
+  #job li.completed span { color:var(--ok); }
+  #job li.in_progress { color:var(--text); font-weight:600; }
+  #job li.in_progress span { color:var(--accent); }
+  #offline { position:fixed; top:12px; left:12px; color:var(--warn); font-size:12px; display:none; }
+</style>
+</head>
+<body>
+<div id="offline">reconnecting…</div>
+<main><div id="stage"></div></main>
+<aside>
+  <header>
+    <div class="buddy" id="face">(•ᴗ•)</div>
+    <div class="name" id="bname">Nova</div>
+    <div class="sub" id="level">—</div>
+    <div class="chips"><span class="chip" id="helpers">0 helpers</span><span class="chip" id="xp">XP 0</span></div>
+  </header>
+  <section><h2>Job</h2><div id="job"></div></section>
+  <section><h2>World</h2><div class="worlds" id="worlds"></div></section>
+  <section><h2>Who runs on what</h2><div id="roles"></div></section>
+  <section style="border:0;padding-bottom:0"><h2>Live</h2></section>
+  <div id="feed"></div>
+</aside>
+<script type="module">
+import { renderScene, WORLDS, modelColor, jobSummary } from './scene.js';
+
+const params = new URLSearchParams(location.search);
+let world = params.get('world');
+let snap = null;
+let moment = null;
+let lastSvg = '';
+
+const FACES = { celebrating: '★▽★', grumpy: 'ಠ_ಠ', oops: '×_×', asking: '°o°', thinking: 'ò_ó', working: '•̀ᴗ•́', proud: '^ᴗ^', sleeping: '-ω-' };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+function modelFor(type = '') {
+  const r = snap.level.roles;
+  const key = /critic/.test(type) ? 'critic' : /runner/.test(type) ? 'runner' : /scout|explore/i.test(type) ? 'scout' : 'builder';
+  return r[key][0];
+}
+
+function draw() {
+  if (!snap) return;
+  const st = snap.state || {};
+  const svg = renderScene({
+    world,
+    name: snap.buddy.name,
+    accent: snap.palette.accent,
+    mainModel: snap.level.main[0],
+    lead: st.busy && st.mainTool?.tool ? `${st.mainTool.tool} ${st.mainTool.file || ''}`.trim() : '',
+    helpers: Object.values(st.agents || {}).map((a) => ({ ...a, model: modelFor(a.type) })),
+    budget: snap.level.name,
+    ctx: snap.ctx ?? 0,
+    moment,
+    job: st.job,
+    edits: st.edits,
+  });
+  renderJob(st.job);
+  if (svg !== lastSvg) document.getElementById('stage').innerHTML = lastSvg = svg;
+}
+
+function renderJob(job) {
+  const j = jobSummary(job);
+  const icon = { completed: '✓', in_progress: '▶' };
+  document.getElementById('job').innerHTML = j.goal || j.total
+    ? `<div class="goal">${esc(j.goal || 'Current job')}</div>
+       <div class="bar"><i style="width:${Math.round(j.pct * 100)}%"></i></div>
+       <div class="sub">${j.total ? `${j.done} of ${j.total} steps done${j.current ? ` · now: ${esc(j.current)}` : ''}` : 'No plan yet. Steps appear when Claude plans the work.'}</div>
+       <ul>${(job?.tasks || []).map((t) => `<li class="${t.status}"><span>${icon[t.status] || '○'}</span>${esc(t.title)}</li>`).join('')}</ul>`
+    : '<div class="sub">Idle. Give Claude a task and its plan shows up here.</div>';
+}
+
+function applySnapshot(s) {
+  snap = s;
+  if (!WORLDS[world]) world = WORLDS[s.world] ? s.world : 'classroom';
+  for (const [k, v] of Object.entries(s.palette)) document.documentElement.style.setProperty(`--${k}`, v);
+  const st = s.state || {};
+  document.getElementById('face').textContent = `(${FACES[st.mood] || '•ᴗ•'})`;
+  document.getElementById('bname').textContent = `${s.buddy.name} the ${s.buddy.species}`;
+  document.getElementById('level').textContent = `${s.level.icon} ${s.level.name}${s.level.reason ? ' · ' + s.level.reason : ''}`;
+  document.getElementById('helpers').textContent = `${Object.keys(st.agents || {}).length} helpers`;
+  document.getElementById('xp').textContent = `XP ${st.xp || 0} · streak ${st.streak || 0}`;
+  const r = s.level.roles;
+  document.getElementById('roles').innerHTML = [['main', s.level.main], ['builder', r.builder], ['critic', r.critic], ['scout', r.scout], ['runner', r.runner]]
+    .map(([k, [m, e]]) => `<div class="role"><span><span class="dot" style="background:${modelColor(m)}"></span>${k}</span><span>${m} · ${e}</span></div>`).join('');
+  document.getElementById('worlds').innerHTML = Object.entries(WORLDS)
+    .map(([k, w]) => `<a href="?world=${k}${params.has('demo') ? '&demo' : ''}" class="${k === world ? 'on' : ''}">${w.title}</a>`).join('');
+  draw();
+}
+
+const feed = document.getElementById('feed');
+function log(e) {
+  if (e.ev === 'PostToolUse' && !e.ship) return;
+  const time = new Date(e.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const who = e.agent && e.agent !== 'main' ? e.type || 'helper' : 'main';
+  const what = e.ev === 'PreToolUse' ? `${e.tool}${e.file ? ' ' + e.file : e.cmd ? ' ' + e.cmd : ''}`
+    : e.ev === 'SubagentStart' ? 'joined' : e.ev === 'SubagentStop' ? 'done'
+    : e.ev === 'Guard' ? `convention guard: ${e.file}` : e.ev === 'Slop' ? `slop caught: ${e.file}`
+    : e.ship ? `shipped: ${e.cmd}` : e.fail ? `failed: ${e.tool}` : e.ev;
+  const div = document.createElement('div');
+  div.innerHTML = `${time} <b>${esc(who)}</b> ${esc(what)}`;
+  feed.prepend(div);
+  while (feed.children.length > 150) feed.lastChild.remove();
+}
+
+function connect() {
+  const es = new EventSource('/events');
+  const offline = document.getElementById('offline');
+  es.onopen = () => (offline.style.display = 'none');
+  es.onerror = () => (offline.style.display = 'block');
+  es.onmessage = (m) => {
+    const { events, snapshot, initial } = JSON.parse(m.data);
+    for (const e of events) {
+      log(e);
+      if (initial) continue;
+      if (e.ship) moment = { kind: 'ship', at: Date.now() };
+      if (e.fail || e.ev === 'Guard' || e.ev === 'Slop') moment = { kind: 'fail', at: Date.now() };
+    }
+    applySnapshot(snapshot);
+  };
+}
+
+if (params.has('demo')) {
+  applySnapshot({
+    world: world || 'classroom', palette: {}, buddy: { name: 'Nova', species: 'blob' }, ctx: 42,
+    level: { name: 'steady', icon: '🟢', main: ['opusplan', 'high'], reason: 'demo', roles: { builder: ['sonnet', 'high'], critic: ['opus', 'medium'], scout: ['haiku', 'low'], runner: ['haiku', 'low'] } },
+    state: { busy: true, mainTool: { tool: 'Agent', file: 'split plan' }, xp: 240, streak: 3, mood: 'working', edits: 9,
+      job: { goal: 'Add room filters to the rooms page (DTO + API + UI)', tasks: [
+        { title: 'Add RoomFilterDto to panther-common', status: 'completed' }, { title: 'Filter query in RoomManager service', status: 'completed' },
+        { title: 'Wire filters into rooms.component', status: 'in_progress' }, { title: 'Preview + taste check', status: 'pending' }, { title: 'Review, test, ship', status: 'pending' } ] },
+      agents: {
+      a: { type: 'p-builder', tool: 'Edit rooms.component.ts' }, b: { type: 'p-builder', tool: 'Write room.dto.ts' },
+      c: { type: 'p-builder', tool: 'Edit rooms.service.ts' }, d: { type: 'p-scout', tool: 'Grep libs/common' }, e: { type: 'p-critic', tool: 'Read diff' } } },
+  });
+  let n = 0;
+  setInterval(() => { moment = { kind: n++ % 2 ? 'fail' : 'ship', at: Date.now() }; draw(); }, 6000);
+} else connect();
+setInterval(draw, 1000);
+</script>
+</body>
+</html>

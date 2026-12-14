@@ -1,0 +1,10 @@
+{
+  "name": "perfect-desk",
+  "version": "1.0.0",
+  "description": "P.E.R.F.E.C.T for the Claude desktop app: a live World pane of your agents and app-wide looks matching the terminal themes.",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "devshaki"
+  },
+  "license": "MIT"
+}

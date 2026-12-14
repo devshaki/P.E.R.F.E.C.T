@@ -1,0 +1,12 @@
+{
+  "name": "claude-setup",
+  "private": true,
+  "type": "module",
+  "description": "P.E.R.F.E.C.T: a token-lean, convention-following, alive Claude Code setup.",
+  "scripts": {
+    "test": "node --test test/run.mjs && claude plugin validate . && claude plugin validate plugins/perfect && claude plugin validate plugins/perfect-desk && claude plugin test plugins/perfect-desk",
+    "docs": "node docs/build.mjs",
+    "sync-scene": "cp plugins/perfect/world/scene.js plugins/perfect-desk/hooks/scene.js"
+  },
+  "engines": { "node": ">=18" }
+}
