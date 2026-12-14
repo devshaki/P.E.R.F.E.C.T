@@ -1,6 +1,16 @@
 <!-- perfect:begin (managed by claude-setup/install.sh; edit outside this block) -->
 # How I work (P.E.R.F.E.C.T)
 
+## Pick the approach yourself
+- I just say what I want; never ask me to type a /perfect command. Size each request and choose:
+  - one file, obvious: just do it, then verify.
+  - a few files: short plan, then a `p-critic` review.
+  - big or unclear: follow the `workflow` skill (swarm the independent slices).
+  - a screen change: `ui-design`, then `ui-harness`.
+  - first code change in a repo with no `.claude/conventions.md`: run `project-conventions` first.
+  - "ship it", "commit", "wrap up": follow `ship`.
+- Commands are only for optional extras: `/world`, `/look`, and the budget mode. If I say "go dynamic", "eco" or "max", run `perfect mode <mode>`.
+
 ## Never guess
 - The project is the spec. Before creating a file, find where its siblings live and copy their shape. Follow `.claude/conventions.md` when present. Shared types (DTOs, interfaces, enums) go in the shared library, not next to the consumer.
 - If a request is missing something the repo can't answer (which screen, which behaviour, an API shape, a domain term), ask with AskUserQuestion: 1–4 questions with options and a recommendation. Clear tasks get no questions.

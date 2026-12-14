@@ -46,29 +46,29 @@ const ladder = LEVELS.map((l, i) => {
 }).join('');
 
 const recipes = [
-  ['Change a screen', '/p ui rooms page: add a status filter', ['Reads your taste profile and the screen\'s tokens', 'Builds it, screenshots it with the project harness', 'Shows you the preview and asks "looks good / tweak it"', 'Saves every piece of feedback to your taste profile']],
+  ['Change a screen', '/perfect ui rooms page: add a status filter', ['Reads your taste profile and the screen\'s tokens', 'Builds it, screenshots it with the project harness', 'Shows you the preview and asks "looks good / tweak it"', 'Saves every piece of feedback to your taste profile']],
   ['Add an endpoint + DTO', 'add GET /rooms?status= to RoomManager', ['Scout finds where DTOs live (panther-common) and copies a sibling service', 'Guard asks you if a DTO lands anywhere else', 'Runs only the affected spec, then a two-stage review']],
-  ['Big feature, cheap', '/p swarm room filters end to end', ['Plans independent slices and shows you the plan', 'Parallel Sonnet builders, Haiku scouts and runners', 'Opus reviews twice: did it do what was asked, then is it clean']],
-  ['Review and ship', '/p ship', ['Checks scope, then critic review and fixes', 'Tests, type check, lint (failures only)', 'Commits in your repo\'s message style; PR only when you ask']],
-  ['Save tokens right now', '/p mode eco', ['Sonnet main at high effort, cheap Haiku helpers', 'Reviews and tests still run: quality floor stays', 'Back to automatic with /p mode dynamic']],
-  ['New repo, first day', '/p learn', ['Reads CLAUDE.md, DEEP_DIVE, DESIGN.md and graphify first', 'Haiku scouts map DTOs, services, UI library and tokens', 'Writes .claude/conventions.md and asks what it could not tell']],
+  ['Big feature, cheap', '/perfect swarm room filters end to end', ['Plans independent slices and shows you the plan', 'Parallel Sonnet builders, Haiku scouts and runners', 'Opus reviews twice: did it do what was asked, then is it clean']],
+  ['Review and ship', '/perfect ship', ['Checks scope, then critic review and fixes', 'Tests, type check, lint (failures only)', 'Commits in your repo\'s message style; PR only when you ask']],
+  ['Save tokens right now', '/perfect mode eco', ['Sonnet main at high effort, cheap Haiku helpers', 'Reviews and tests still run: quality floor stays', 'Back to automatic with /perfect mode dynamic']],
+  ['New repo, first day', '/perfect learn', ['Reads CLAUDE.md, DEEP_DIVE, DESIGN.md and graphify first', 'Haiku scouts map DTOs, services, UI library and tokens', 'Writes .claude/conventions.md and asks what it could not tell']],
 ];
 
 const commands = [
-  ['/p', 'Menu tailored to this repo, then 4 suggestions'],
-  ['/p learn', 'Learn this repo\'s conventions into .claude/conventions.md'],
-  ['/p ui <screen> <ask>', 'Design change → preview → your feedback → taste memory'],
-  ['/p swarm <task>', 'Plan, parallel cheap builders, two-stage review'],
-  ['/p review', 'Two-stage review of your diff'],
-  ['/p ship', 'Review → test → commit in your style'],
-  ['/p mode dynamic|eco|balanced|max', 'Switch the model/effort mode'],
-  ['/p status', 'Budget level, why, and who runs on which model'],
-  ['/p taste', 'What it learned about your design taste'],
-  ['/p doctor', 'Check the install, offer fixes'],
-  ['/p buddy', 'Name and species of your companion'],
-  ['/p world', 'How to open the live World view'],
+  ['/perfect', 'Menu tailored to this repo, then 4 suggestions'],
+  ['/perfect learn', 'Learn this repo\'s conventions into .claude/conventions.md'],
+  ['/perfect ui <screen> <ask>', 'Design change → preview → your feedback → taste memory'],
+  ['/perfect swarm <task>', 'Plan, parallel cheap builders, two-stage review'],
+  ['/perfect review', 'Two-stage review of your diff'],
+  ['/perfect ship', 'Review → test → commit in your style'],
+  ['/perfect mode dynamic|eco|balanced|max', 'Switch the model/effort mode'],
+  ['/perfect status', 'Budget level, why, and who runs on which model'],
+  ['/perfect taste', 'What it learned about your design taste'],
+  ['/perfect doctor', 'Check the install, offer fixes'],
+  ['/perfect buddy', 'Name and species of your companion'],
+  ['/perfect world', 'How to open the live World view'],
   ['perfect run -- <cmd>', 'Run anything, print only failures + summary'],
-  ['perfect mode <mode>', 'Same as /p mode, from your terminal'],
+  ['perfect mode <mode>', 'Same as /perfect mode, from your terminal'],
   ['perfect world pitcrew', 'Live Pit Crew view at localhost:4747'],
   ['perfect palette <name>', 'Status line colours to match a theme'],
   ['perfect stats', 'Today: sessions, helpers, ships, catches'],
@@ -103,7 +103,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>P.E.R.F.E.C.T guide</title>
-<meta name="claude:search" content="A guide to a Claude Code setup: one /p command, a dynamic model and effort budget, convention learning, a reusable UI preview harness, taste memory, quality hooks, six themes and a live companion. Readers learn the commands and everyday recipes. Dark page with an orange accent and illustrated pit crew and classroom scenes. Also called a cheat sheet, handbook or onboarding guide.">
+<meta name="claude:search" content="A guide to a Claude Code setup: one /perfect command, a dynamic model and effort budget, convention learning, a reusable UI preview harness, taste memory, quality hooks, six themes and a live companion. Readers learn the commands and everyday recipes. Dark page with an orange accent and illustrated pit crew and classroom scenes. Also called a cheat sheet, handbook or onboarding guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -187,7 +187,7 @@ footer{color:var(--muted);font-size:14px}
 <header class="band"><div class="wrap hero">
   <div>
     <h1>Your Claude Code, tuned to you</h1>
-    <p class="lede">One command, <code>/p</code>, a model and effort budget that follows your real usage, code that follows <em>your</em> project, previews that learn your taste, and a crew you can watch work.</p>
+    <p class="lede">One command, <code>/perfect</code>, a model and effort budget that follows your real usage, code that follows <em>your</em> project, previews that learn your taste, and a crew you can watch work.</p>
     <div class="cmd"><code>git clone https://github.com/devshaki/P.E.R.F.E.C.T ~/claude-setup</code><button class="copy" data-copy="git clone https://github.com/devshaki/P.E.R.F.E.C.T ~/claude-setup">Copy</button></div>
     <div class="cmd"><code>~/claude-setup/install.sh</code><button class="copy" data-copy="~/claude-setup/install.sh">Copy</button></div>
     <div class="status mono"><span class="a">(•̀ᴗ•́) Nova</span> Lv4 on it │ 🟢 ⚡steady │ <span class="i">Opus 5.5 ·high</span> │ <span class="g">▰▰▰▰</span>▱▱▱▱▱▱ 42% │ 5h 31% ⏱2h10 │ $1.84 │ ⎇ feat/filters │ 👥 5</div>
@@ -201,9 +201,9 @@ footer{color:var(--muted);font-size:14px}
   <p class="lede">The installer backs up your settings first and only touches what it manages. Run it again any time to update.</p>
   <div class="steps">
     <div class="step"><h3>Install</h3><p>Clone and run <code>install.sh</code>. It adds this plugin, the official Angular skills, Impeccable, Taste, UI UX Pro Max, Context7, Playwright and TypeScript LSP.</p></div>
-    <div class="step"><h3>Restart and check</h3><p>Restart Claude Code, then run <code>/p doctor</code>. Everything should be green; it offers to fix what isn't.</p></div>
+    <div class="step"><h3>Restart and check</h3><p>Restart Claude Code, then run <code>/perfect doctor</code>. Everything should be green; it offers to fix what isn't.</p></div>
     <div class="step"><h3>Pick a look</h3><p><code>/theme</code> → Launch, Panther, Midnight Neon, Desert, Paper or Mono Pro. In the desktop app: <code>/look launch</code>.</p></div>
-    <div class="step"><h3>Teach it a repo</h3><p>Open a project and run <code>/p learn</code>. From then on, code goes where your project puts it.</p></div>
+    <div class="step"><h3>Teach it a repo</h3><p>Open a project and run <code>/perfect learn</code>. From then on, code goes where your project puts it.</p></div>
   </div>
 </div></section>
 
@@ -230,7 +230,7 @@ footer{color:var(--muted);font-size:14px}
 <section class="band" id="learns"><div class="wrap two">
   <div>
     <h2>It follows your project, not its habits</h2>
-    <div class="flow"><span class="k">/p learn</span><span>conventions.md</span><span>guard asks on misplaced files</span><span>your corrections saved</span></div>
+    <div class="flow"><span class="k">/perfect learn</span><span>conventions.md</span><span>guard asks on misplaced files</span><span>your corrections saved</span></div>
     <ul class="clean">
       <li>DTOs, interfaces and enums go where your repo keeps them. In Panther that's <code>libs/panther-common</code>, not the service.</li>
       <li>A missing detail gets 1–4 multiple-choice questions with a recommendation. Say "I don't have more" and it investigates, stating its assumptions in one line.</li>
@@ -243,7 +243,7 @@ footer{color:var(--muted);font-size:14px}
     <ul class="clean">
       <li>Every UI task ends with a preview from the project's reusable harness, which logs in once, mocks APIs and replays flows. No throwaway scripts.</li>
       <li>"Too cloudy", "colors are off", "love this spacing" become one-line rules in <code>~/.claude/perfect/taste.md</code>, read before every design.</li>
-      <li>Say something three times and it becomes a hard rule the reviewer enforces. <code>/p taste</code> shows what it knows.</li>
+      <li>Say something three times and it becomes a hard rule the reviewer enforces. <code>/perfect taste</code> shows what it knows.</li>
     </ul>
   </div>
 </div></section>
@@ -288,7 +288,7 @@ footer{color:var(--muted);font-size:14px}
 <section class="band alt faq" id="help"><div class="wrap">
   <h2>Help and switches</h2>
   <details><summary>Turn a feature off for one project</summary><p>Create <code>.claude/perfect.json</code> with any of <code>{"guard": false, "format": false, "lint": false, "slop": false}</code>.</p></details>
-  <details><summary>The model didn't change after /p mode</summary><p>Helpers switch right away. Your main session picks up the new model in the next session, or immediately with <code>/model</code>. Effort applies live.</p></details>
+  <details><summary>The model didn't change after /perfect mode</summary><p>Helpers switch right away. Your main session picks up the new model in the next session, or immediately with <code>/model</code>. Effort applies live.</p></details>
   <details><summary>Dynamic mode says "no usage data"</summary><p>Usage limits are reported for Pro and Max subscriptions only. On API billing it holds the steady rung; pick a manual mode if you prefer.</p></details>
   <details><summary>The UI preview fails</summary><p>Check <code>.claude/ui-harness/config.json</code> (base URL, login selectors), run <code>npm install --prefix .claude/ui-harness</code>, and pass <code>--mock</code> when backends are down. The harness prints the error and a screenshot of where it stopped.</p></details>
   <details><summary>Add Superpowers</summary><p><code>./install.sh --with-superpowers</code>. It is heavier and opinionated, so it's off by default; the workflow skill already borrows its plan → subagent → two-stage review loop.</p></details>

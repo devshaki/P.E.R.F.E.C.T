@@ -29,6 +29,41 @@ export function writeJSON(file, value) {
   fs.renameSync(tmp, file);
 }
 
+const LOCK_STALE_MS = 2000;
+
+/**
+ * Read-modify-write state.json under a lock. Hooks run as parallel processes
+ * (SubagentStart and PostToolUse often land in the same millisecond), so a plain
+ * read-then-write would drop one of the updates.
+ */
+export function updateState(change, fallback = {}) {
+  const lock = `${STATE_FILE}.lock`;
+  fs.mkdirSync(STATE_DIR, { recursive: true });
+  for (;;) {
+    try {
+      fs.mkdirSync(lock);
+      break;
+    } catch (err) {
+      if (err.code !== 'EEXIST') throw err;
+    }
+    let age = 0;
+    try {
+      age = Date.now() - fs.statSync(lock).mtimeMs;
+    } catch {
+      continue; // released between mkdir and stat: retry now
+    }
+    if (age > LOCK_STALE_MS) fs.rmSync(lock, { recursive: true, force: true });
+    else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+  }
+  try {
+    const next = change(readJSON(STATE_FILE, fallback));
+    writeJSON(STATE_FILE, next);
+    return next;
+  } finally {
+    fs.rmSync(lock, { recursive: true, force: true });
+  }
+}
+
 export async function readStdinJSON() {
   if (process.stdin.isTTY) return {};
   let raw = '';

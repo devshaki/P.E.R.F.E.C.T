@@ -1,6 +1,7 @@
 ---
 name: nestjs
 description: Write and review NestJS backend code that matches this project's service scaffold (modules, config, guards, filters, DTOs in the shared lib, schemas, Swagger, tests). Use for any NestJS controller, service, module, DTO, guard, interceptor, pipe, schema, gateway or test work.
+user-invocable: false
 ---
 
 # NestJS

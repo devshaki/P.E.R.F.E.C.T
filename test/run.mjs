@@ -1,7 +1,7 @@
 // End-to-end checks for the hook scripts, the mode engine, the installer and the shared scene.
 // Run: node --test test/   (no dependencies)
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -88,6 +88,53 @@ test('event bus tracks helpers and job progress from the task list', () => {
   assert.equal(after.mood, 'celebrating');
 });
 
+test('event bus keeps every helper when hooks fire at the same moment', async () => {
+  const cfg = tmp('race');
+  const script = path.join(PLUGIN, 'scripts', 'events.mjs');
+  const fire = (id) =>
+    new Promise((resolve) => {
+      const child = spawn('node', [script], { env: { ...process.env, CLAUDE_CONFIG_DIR: cfg } });
+      child.on('close', resolve);
+      child.stdin.end(JSON.stringify({ session_id: 's', hook_event_name: 'SubagentStart', agent_id: `a${id}`, agent_type: 'p-scout' }));
+    });
+  await Promise.all(Array.from({ length: 8 }, (_, i) => fire(i)));
+  const state = JSON.parse(fs.readFileSync(path.join(cfg, 'perfect', 'state.json'), 'utf8'));
+  assert.equal(Object.keys(state.agents).length, 8);
+});
+
+test('event bus clears a lock left behind by a crashed hook', () => {
+  const cfg = tmp('stale');
+  const lock = path.join(cfg, 'perfect', 'state.json.lock');
+  fs.mkdirSync(lock, { recursive: true });
+  const old = new Date(Date.now() - 10e3);
+  fs.utimesSync(lock, old, old);
+  hook('events.mjs', { session_id: 's', hook_event_name: 'SubagentStart', agent_id: 'a1', agent_type: 'p-scout' }, { CLAUDE_CONFIG_DIR: cfg });
+  const state = JSON.parse(fs.readFileSync(path.join(cfg, 'perfect', 'state.json'), 'utf8'));
+  assert.equal(state.agents.a1.type, 'p-scout');
+  assert.equal(fs.existsSync(lock), false);
+});
+
+test('event bus tracks the desktop app task list (update_plan)', () => {
+  const cfg = tmp('plan');
+  const env = { CLAUDE_CONFIG_DIR: cfg };
+  const plan = (tool_input) => hook('events.mjs', { session_id: 's', hook_event_name: 'PreToolUse', tool_name: 'mcp__ccd_turn__update_plan', tool_input }, env);
+  const tasks = () => JSON.parse(fs.readFileSync(path.join(cfg, 'perfect', 'state.json'), 'utf8')).job.tasks;
+  plan({
+    intro: 'x',
+    scope: 'first_task',
+    items: [
+      { content: 'Read the map', status: 'in_progress' },
+      { content: 'Fix the bug', status: 'pending' },
+      { content: 'Run tests', status: 'pending' },
+    ],
+  });
+  assert.deepEqual(tasks().map((t) => [t.title, t.status]), [['Read the map', 'in_progress'], ['Fix the bug', 'pending'], ['Run tests', 'pending']]);
+  plan({ advance: true });
+  assert.deepEqual(tasks().map((t) => t.status), ['completed', 'in_progress', 'pending']);
+  plan({ done: [2], start: 3 });
+  assert.deepEqual(tasks().map((t) => t.status), ['completed', 'completed', 'in_progress']);
+});
+
 test('prompt hook switches to "investigate yourself" and catches design feedback', () => {
   const cfg = tmp('prompt');
   fs.mkdirSync(path.join(cfg, 'perfect'), { recursive: true });
@@ -143,6 +190,7 @@ test('scene: desktop copy matches, and both worlds render job progress', async (
   const job = { goal: 'Ship filters', tasks: [{ title: 'DTO', status: 'completed' }, { title: 'UI', status: 'in_progress' }] };
   assert.match(renderScene({ world: 'pitcrew', job, helpers: [] }), /1\/2/);
   assert.match(renderScene({ world: 'classroom', job, helpers: [] }), /1\/2 done/);
+  assert.match(renderScene({ world: 'pitcrew', job, helpers: [] }), /^<svg [^>]*width="1280" height="720"/, 'a size of its own, so the desktop pane draws it full width');
 });
 
 test('desktop bridge: limits.json from the desk mod drives dynamic mode on each prompt', () => {
@@ -163,4 +211,13 @@ test('desktop bridge: limits.json from the desk mod drives dynamic mode on each 
   const out = hook('prompt.mjs', { prompt: 'next' }, env);
   assert.match(JSON.parse(out).hookSpecificOutput.additionalContext, /Budget level: plenty/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(cfg, 'settings.json'), 'utf8')).model, 'opus');
+});
+
+test('only the front door shows in the / menu, so /perfect cannot complete to a skill', () => {
+  const skills = path.join(PLUGIN, 'skills');
+  for (const name of fs.readdirSync(skills)) {
+    const front = fs.readFileSync(path.join(skills, name, 'SKILL.md'), 'utf8').split('\n---')[0];
+    assert.match(front, /^user-invocable: false$/m, `${name} is in the / menu`);
+  }
+  assert.deepEqual(fs.readdirSync(path.join(PLUGIN, 'commands')), ['perfect.md']);
 });

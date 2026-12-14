@@ -14,7 +14,7 @@ const lines = [`perfect: mode ${cfg.mode || 'balanced'}, budget level ${LEVELS[c
 const has = (rel) => fs.existsSync(path.join(projectDir, rel));
 if (has('.git') || has('package.json')) {
   if (!has('.claude/conventions.md')) {
-    lines.push('No .claude/conventions.md yet: before the first code change here, offer the user /p learn (one line).');
+    lines.push('No .claude/conventions.md yet: before the first code change here, run the project-conventions skill yourself and say so in one line.');
   }
   if (has('graphify-out/graph.json')) lines.push('graphify graph present: use `graphify query` before grepping.');
 }

@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { appendEvent, emitContext, projectSwitches, readJSON, readStdinJSON, STATE_FILE, writeJSON } from './lib.mjs';
+import { appendEvent, emitContext, projectSwitches, readStdinJSON, updateState } from './lib.mjs';
 
 const input = await readStdinJSON();
 const toolInput = input.tool_input || {};
@@ -21,8 +21,7 @@ const findings = [];
 
 // Remember recent UI work so the prompt hook can catch design feedback on the preview.
 if (/^(html|scss|css|vue|svelte)$/.test(ext) || /\.component\.(ts|tsx)$|\.(tsx|jsx)$/.test(file)) {
-  const state = readJSON(STATE_FILE, {});
-  writeJSON(STATE_FILE, { ...state, lastUiAt: Date.now() });
+  updateState((state) => ({ ...state, lastUiAt: Date.now() }));
 }
 
 /** Nearest directory (walking up from the file) that has node_modules/.bin/<tool>. */
@@ -78,8 +77,7 @@ if (switches.slop !== false && CODE.has(ext)) {
 }
 
 if (findings.length) {
-  const state = readJSON(STATE_FILE, {});
-  writeJSON(STATE_FILE, { ...state, mood: 'grumpy', moodAt: Date.now() });
+  updateState((state) => ({ ...state, mood: 'grumpy', moodAt: Date.now() }));
   appendEvent({ ev: 'Slop', file: path.basename(file), sid: input.session_id });
   emitContext('PostToolUse', `perfect checks on ${path.relative(projectDir || '', file)}:\n${findings.join('\n')}`);
 }

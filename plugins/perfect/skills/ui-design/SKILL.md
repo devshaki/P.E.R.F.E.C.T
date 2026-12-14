@@ -1,6 +1,7 @@
 ---
 name: ui-design
 description: Make UI look great AND consistent with the rest of the product. Routes to the right design skill (Impeccable, Taste, UI UX Pro Max, frontend-design) for the job, enforces the project's design tokens, and verifies with screenshots. Use for any visual change, new screen, restyle, design review or "make it look good" request.
+user-invocable: false
 ---
 
 # UI design

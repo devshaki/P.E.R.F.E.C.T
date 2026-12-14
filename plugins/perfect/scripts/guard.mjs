@@ -2,14 +2,14 @@
 // Conventions guard: when Claude creates a NEW file whose kind has a recorded home in
 // .claude/conventions.md, and the path is outside that home, ask the user first.
 //
-// conventions.md holds a fenced block, written by /p learn:
+// conventions.md holds a fenced block, written by /perfect learn:
 //   ```perfect-locations
 //   *.dto.ts       => libs/panther-common/src/backend/class-dto/**
 //   *.interface.ts => libs/panther-common/src/shared/interfaces/**, apps/*/src/**/models/**
 //   ```
 import fs from 'node:fs';
 import path from 'node:path';
-import { appendEvent, projectSwitches, readJSON, readStdinJSON, STATE_FILE, writeJSON } from './lib.mjs';
+import { appendEvent, projectSwitches, readStdinJSON, updateState } from './lib.mjs';
 
 const input = await readStdinJSON();
 const projectDir = process.env.CLAUDE_PROJECT_DIR || input.cwd;
@@ -48,8 +48,7 @@ for (const line of block[1].split('\n')) {
   const allowed = homes.split(',').map((h) => h.trim()).filter(Boolean);
   if (allowed.some((home) => globToRegExp(home).test(relative))) process.exit(0);
 
-  const state = readJSON(STATE_FILE, {});
-  writeJSON(STATE_FILE, { ...state, mood: 'grumpy', moodAt: Date.now() });
+  updateState((state) => ({ ...state, mood: 'grumpy', moodAt: Date.now() }));
   appendEvent({ ev: 'Guard', file: fileName, sid: input.session_id });
 
   process.stdout.write(

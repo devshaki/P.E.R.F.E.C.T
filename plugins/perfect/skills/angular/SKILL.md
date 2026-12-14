@@ -1,6 +1,7 @@
 ---
 name: angular
 description: Write and review Angular code the way this project does it, using modern APIs that match the installed Angular version. Use for any Angular component, service, route, form, template, styling or test work. Works on top of the official angular-developer skill.
+user-invocable: false
 ---
 
 # Angular

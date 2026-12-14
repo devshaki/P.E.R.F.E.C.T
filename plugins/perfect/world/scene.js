@@ -39,6 +39,24 @@ export function jobSummary(job) {
   return { goal: job?.goal || '', total: tasks.length, done, current: current?.title || '', pct: tasks.length ? done / tasks.length : 0 };
 }
 
+/** Apply one desktop-app task-list call (mcp__ccd_turn__update_plan) to the job's tasks. */
+export function applyPlan(tasks, input) {
+  let next = Array.isArray(input.items)
+    ? input.items.map((t) => ({ title: String(t.content || '').slice(0, 70), status: t.status || 'pending' }))
+    : tasks.map((t) => ({ ...t }));
+  if (input.advance) {
+    const i = next.findIndex((t) => t.status === 'in_progress');
+    if (i !== -1) next[i].status = 'completed';
+    const following = next.findIndex((t, j) => j > i && t.status === 'pending');
+    if (following !== -1) next[following].status = 'in_progress';
+  }
+  for (const n of input.done || []) if (next[n - 1]) next[n - 1].status = 'completed';
+  if (next[input.start - 1]) {
+    next = next.map((t, j) => (j === input.start - 1 ? { ...t, status: 'in_progress' } : t.status === 'in_progress' ? { ...t, status: 'pending' } : t));
+  }
+  return next;
+}
+
 function progressBar(x, y, w, pct, color, h = 3.4) {
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="#ffffff22"/><rect x="${x}" y="${y}" width="${Math.max(h, w * pct)}" height="${h}" rx="${h / 2}" fill="${color}"/>`;
 }
@@ -205,5 +223,5 @@ export function renderScene(s) {
     job: jobSummary(s.job),
   };
   const body = s.world === 'pitcrew' ? pitcrew(scene) : classroom(scene);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" style="--accent:${scene.accent}">${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 320 180" style="--accent:${scene.accent}">${body}</svg>`;
 }
