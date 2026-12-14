@@ -87,6 +87,6 @@ cat <<'EOF'
   Next:
     1. Restart Claude Code.
     2. /theme → pick Launch, Panther, Midnight Neon, Desert, Paper or Mono Pro.
-    3. In a project: /p   (the menu)  →  /p learn
+    3. In a project: /perfect   (the menu)  →  /perfect learn
     4. Tutorial: open docs/index.html
 EOF

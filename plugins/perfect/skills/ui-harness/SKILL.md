@@ -1,6 +1,7 @@
 ---
 name: ui-harness
 description: See a web UI change in a real browser cheaply, by reusing the project's persistent harness in .claude/ui-harness (login once, screenshot routes, replay flows, mock APIs). Use whenever a task changes a screen, the user asks to check, screenshot or verify UI, or before saying a UI change is done. Never write a one-off Playwright script instead.
+user-invocable: false
 ---
 
 # Reusable UI harness

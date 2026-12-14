@@ -14,7 +14,7 @@ git clone https://github.com/devshaki/P.E.R.F.E.C.T ~/claude-setup
 ~/claude-setup/install.sh
 ```
 
-Restart Claude Code, then run `/p doctor`. Run `install.sh` again any time to update. Options: `--core` (no third-party skills), `--with-superpowers`, `--uninstall`.
+Restart Claude Code, then run `/perfect doctor`. Run `install.sh` again any time to update. Options: `--core` (no third-party skills), `--with-superpowers`, `--uninstall`.
 
 The installer backs up `~/.claude/settings.json` first and only changes what it manages: the status line, a marked block in `~/.claude/CLAUDE.md`, the `p-*` agents and the model/effort settings.
 
@@ -22,10 +22,10 @@ The installer backs up `~/.claude/settings.json` first and only changes what it 
 
 | Piece | What it does |
 |---|---|
-| `/p` | One front door: a menu tailored to the repo, or plain words routed to the right skill |
+| `/perfect` | One front door: a menu tailored to the repo, or plain words routed to the right skill |
 | Dynamic budget | The status line reads your 5h/weekly usage and burn rate and picks one of 6 levels (model + effort for you and every helper). Manual: `eco`, `balanced`, `max` |
 | Agents | `p-scout` and `p-runner` (Haiku), `p-builder`, `p-critic` (two-stage review), with models set by the budget level |
-| `/p learn` | Writes `.claude/conventions.md`. A guard asks you before a DTO, interface or enum lands outside its home |
+| `/perfect learn` | Writes `.claude/conventions.md`. A guard asks you before a DTO, interface or enum lands outside its home |
 | Clarify first | Asks 1–4 multiple-choice questions when context is missing; "I don't have more" means investigate and state assumptions |
 | UI harness | `.claude/ui-harness/` per project: login once, screenshot routes, replay flows, mock APIs. Reused, never rewritten |
 | Taste memory | Every UI preview's feedback goes into `~/.claude/perfect/taste.md`; said 3 times, it becomes a hard rule |
@@ -40,7 +40,7 @@ The installer backs up `~/.claude/settings.json` first and only changes what it 
 ```
 .claude-plugin/marketplace.json   marketplace: perfect + perfect-desk
 plugins/perfect/                  the main plugin
-  commands/p.md                   the /p front door
+  commands/perfect.md             the /perfect front door
   skills/                         project-conventions, ui-harness, angular, nestjs, ui-design, clean-code, workflow, ship
   hooks/hooks.json                event bus, guard, prompt notes, post-edit checks
   scripts/                        hook scripts, status line, mode engine (zero dependencies)

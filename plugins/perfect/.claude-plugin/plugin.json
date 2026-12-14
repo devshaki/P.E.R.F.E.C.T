@@ -2,7 +2,7 @@
   "name": "perfect",
   "displayName": "P.E.R.F.E.C.T",
   "version": "1.0.0",
-  "description": "Token-lean, convention-following Claude Code setup with a front door (/p), model modes, a reusable UI harness, quality gates, themes and a companion.",
+  "description": "Token-lean, convention-following Claude Code setup with a front door (/perfect), model modes, a reusable UI harness, quality gates, themes and a companion.",
   "author": { "name": "devshaki" },
   "repository": "https://github.com/devshaki/P.E.R.F.E.C.T",
   "license": "MIT",

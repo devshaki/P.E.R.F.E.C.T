@@ -1,6 +1,7 @@
 ---
 name: ship
-description: Finish a change properly. Review, test, then commit (and PR only if asked) with a message in the repo's style. Use on /p ship, "ship it", "commit this", "wrap up", or before opening a PR.
+description: Finish a change properly. Review, test, then commit (and PR only if asked) with a message in the repo's style. Use on /perfect ship, "ship it", "commit this", "wrap up", or before opening a PR.
+user-invocable: false
 ---
 
 # Ship

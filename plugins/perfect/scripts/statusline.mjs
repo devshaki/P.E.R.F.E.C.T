@@ -3,7 +3,7 @@
 // Runs locally on every refresh; costs zero model tokens.
 import { execFileSync } from 'node:child_process';
 import { buddy, face, level as buddyLevel, moodWord, resolveMood } from './buddy.mjs';
-import { config, readJSON, readStdinJSON, STATE_FILE, writeJSON } from './lib.mjs';
+import { config, readJSON, readStdinJSON, STATE_FILE, updateState } from './lib.mjs';
 import { fmtMin, LEVELS, tickDynamic } from './modes.mjs';
 import { paint, PALETTES } from './palettes.mjs';
 
@@ -15,7 +15,7 @@ const pal = PALETTES[cfg.palette] || PALETTES.launch;
 
 const ctxPct = Math.round(input.context_window?.used_percentage ?? 0);
 const state = readJSON(STATE_FILE, { agents: {} });
-if (state.ctxPct !== ctxPct) writeJSON(STATE_FILE, { ...state, ctxPct });
+if (state.ctxPct !== ctxPct) updateState((s) => ({ ...s, ctxPct }));
 const lvl = LEVELS[decision.level ?? cfg.level ?? 3];
 const segments = [];
 

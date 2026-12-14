@@ -1,6 +1,7 @@
 ---
 name: clean-code
 description: Professional, slop-free code standards: match surrounding style, smallest complete change, no invented APIs, no placeholders, no needless comments or abstractions. Use when writing or reviewing any code, and when the user complains about AI slop or code quality.
+user-invocable: false
 ---
 
 # Clean code, no slop

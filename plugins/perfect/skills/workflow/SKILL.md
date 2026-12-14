@@ -1,6 +1,7 @@
 ---
 name: workflow
-description: Token-lean way to do multi-step work. Clarify, plan, delegate to cheap agents, two-stage review. Includes the swarm (parallel builders for independent slices). Use for features, refactors or bugs that touch more than ~2 files, and for /p swarm.
+description: Token-lean way to do multi-step work. Clarify, plan, delegate to cheap agents, two-stage review. Includes the swarm (parallel builders for independent slices). Use for features, refactors or bugs that touch more than ~2 files, and for /perfect swarm.
+user-invocable: false
 ---
 
 # Workflow: clarify → plan → delegate → review

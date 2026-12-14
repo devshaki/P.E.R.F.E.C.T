@@ -3,9 +3,12 @@ import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
 
 import type { Helper, Hud, Job, Moment } from '../types'
 import { makeColors } from './make-colors.js'
-import { jobSummary, renderScene, WORLDS } from './scene.js'
+import { applyPlan, jobSummary, renderScene, WORLDS } from './scene.js'
+import type { PlanInput } from './scene.js'
 
 const PANE = 'perfect-world'
+const PLAN_TOOL = 'mcp__ccd_turn__update_plan'
+const CELL_PX = { w: 7.5, h: 17 }
 const LOOK_KEY = 'perfect-desk.look'
 const WORLD_KEY = 'perfect-desk.world'
 
@@ -62,11 +65,12 @@ function lookArgs(name: string): { args: ThemeSetArgs; problem?: string } {
 const asString = (value: unknown, fallback: string) => (typeof value === 'string' ? value : fallback)
 const field = (e: object, name: string): unknown => (e as Record<string, unknown>)[name]
 
-/** Mirror Claude's own task list (TodoWrite / TaskCreate / TaskUpdate) as job progress. */
+/** Mirror Claude's own task list (TodoWrite / TaskCreate / TaskUpdate, or the desktop app's update_plan) as job progress. */
 async function trackTasks($: EngineInterface, e: object) {
   const tool = field(e, 'tool')
   const todos = field(e, 'todos')
   await update($, job, (j) => {
+    if (tool === PLAN_TOOL) return { ...j, tasks: applyPlan(j.tasks, e as PlanInput) }
     if (tool === 'TodoWrite' && Array.isArray(todos)) {
       return { ...j, tasks: todos.map((t: { content?: string; status?: string }) => ({ title: String(t.content ?? '').slice(0, 70), status: t.status ?? 'pending' })) }
     }
@@ -86,7 +90,7 @@ async function trackTasks($: EngineInterface, e: object) {
 // The terminal status line never runs in the desktop app, so this mod forwards the live
 // usage readings to ~/.claude/perfect/limits.json; the perfect plugin's prompt hook turns
 // them into the dynamic budget level. Files are the same ones the terminal side uses.
-const LEVELS = [['🔴', 'critical'], ['🟠', 'tight'], ['🟡', 'careful'], ['🟢', 'steady'], ['🔵', 'good'], ['🟣', 'plenty']] as const
+const LEVELS = [['🔴', 'Critical'], ['🟠', 'Tight'], ['🟡', 'Careful'], ['🟢', 'Steady'], ['🔵', 'Good'], ['🟣', 'Plenty']] as const
 const FACES: Record<string, string> = {
   hello: '(◕ᴗ◕)', idle: '(•ᴗ•)', thinking: '(ò_ó)', working: '(•̀ᴗ•́)', asking: '(°o°)', proud: '(^ᴗ^)',
   celebrating: '(★▽★)', grumpy: '(ಠ_ಠ)', oops: '(×_×)', sweating: '(°﹏°)', tidying: '(¬‿¬)', sleeping: '(-ω-)', hyped: '(✧▽✧)',
@@ -113,8 +117,8 @@ async function refreshHud($: EngineInterface, usage?: { ctx?: number; five?: num
   const state = await readFileJson($, `${dir}/state.json`)
   const cfg = await readFileJson($, `${dir}/config.json`)
   const bud = await readFileJson($, `${dir}/buddy.json`)
-  const jobState = (state.job ?? {}) as { tasks?: { status?: string }[] }
-  const tasks = jobState.tasks ?? []
+  // This chat's own task list: state.json's job is shared by every open chat.
+  const { tasks } = await read($, job)
   const prev = await read($, hud)
   const ctx = usage?.ctx ?? prev?.ctx ?? 0
   const age = Date.now() - (num(state.moodAt) ?? 0)
@@ -136,16 +140,21 @@ async function refreshHud($: EngineInterface, usage?: { ctx?: number; five?: num
   }))
 }
 
-const fmtMin = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m)}m`)
+const fmtMin = (m: number) => {
+  const total = Math.round(m)
+  return total >= 60 ? `${Math.floor(total / 60)}h ${total % 60}m` : `${total}m`
+}
+const MANUAL_LABELS: Record<string, string> = { eco: 'Eco', balanced: 'Balanced', max: 'Max' }
 
 // ---------- hooks ----------
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
+    // Paint the saved look first: anything awaited before it shows the default theme for a moment.
+    const { args, problem } = lookArgs(asString(await $.store.get(LOOK_KEY), 'launch'))
+    await $.theme.set(args)
+    if (problem) $.ui.toast(problem)
     await $.command.register({ name: 'world', description: 'Open the live World pane: classroom or pitcrew' })
     await $.command.register({ name: 'look', description: 'App look: launch, panther, neon, desert, paper or mono' })
-    const { args, problem } = lookArgs(asString(await $.store.get(LOOK_KEY), 'launch'))
-    if (problem) $.ui.toast(problem)
-    await $.theme.set(args)
     return next(e)
   })
 
@@ -160,7 +169,7 @@ export const register: Register = (on) => {
   on('command.run', { command: 'world' }, async ($, e) => {
     const kind = e.args.trim()
     if (kind && WORLDS[kind]) await $.store.set(WORLD_KEY, kind)
-    const placed = await $.ui.open({ id: PANE, title: 'World' })
+    const placed = await $.ui.open({ id: PANE, title: 'World', placement: 'full' })
     return { text: placed.isPlaced ? 'World pane open.' : 'This surface draws no panes; in a terminal run `perfect world`.' }
   })
 
@@ -188,10 +197,10 @@ export const register: Register = (on) => {
     const { Box, Text } = $.ui.resolve(e)
     const [icon, levelName] = LEVELS[hd.level] ?? LEVELS[3]
     const parts = [
-      `${icon} ${hd.mode === 'dynamic' ? `⚡${levelName}` : hd.mode}`,
-      `ctx ${hd.ctx}%`,
-      ...(hd.five !== null ? [`5h ${hd.five}%${hd.fiveResetMin !== null ? ` ⏱${fmtMin(hd.fiveResetMin)}` : ''}`] : []),
-      ...(hd.total ? [`job ${hd.done}/${hd.total}`] : []),
+      `${icon} ${hd.mode === 'dynamic' ? `${levelName} budget` : MANUAL_LABELS[hd.mode] ?? hd.mode}`,
+      `Context ${hd.ctx}%`,
+      ...(hd.five !== null ? [`5-hour limit ${hd.five}%${hd.fiveResetMin !== null ? `, resets in ${fmtMin(hd.fiveResetMin)}` : ''}`] : []),
+      ...(hd.total ? [`${hd.done} of ${hd.total} steps done`] : []),
     ]
     return (
       <Box>
@@ -213,14 +222,15 @@ export const register: Register = (on) => {
   on('agent.spawn', async ($, e, next) => {
     const result = await next(e)
     await update($, helpers, (list) =>
-      [...list, { id: e.tool_use_id || `${Date.now()}`, type: e.subagentType, model: e.model, task: e.description }].slice(-30),
+      [...list, { id: e.tool_use_id || `${Date.now()}`, agentId: result.agentId, since: Date.now(), type: e.subagentType, model: result.model ?? e.model, task: e.description }].slice(-30),
     )
     return result
   })
 
   on('agent.report', async ($, e, next) => {
     await update($, helpers, (list) => {
-      const i = list.findIndex((h) => !h.done && h.type === e.subagentType)
+      const byId = list.findIndex((h) => !h.done && h.agentId === e.agentId)
+      const i = byId !== -1 ? byId : list.findIndex((h) => !h.done && h.type === e.subagentType)
       return i === -1 ? list : list.map((h, j) => (j === i ? { ...h, done: e.status, tool: undefined } : h))
     })
     return next(e)
@@ -232,8 +242,9 @@ export const register: Register = (on) => {
     const target = typeof file === 'string' ? file.split('/').pop() : typeof command === 'string' ? command.slice(0, 24) : ''
     const label = `${e.tool}${target ? ` · ${target}` : ''}`
 
-    if (e.tool === 'TodoWrite' || e.tool === 'TaskCreate' || e.tool === 'TaskUpdate') await trackTasks($, e)
+    if (['TodoWrite', 'TaskCreate', 'TaskUpdate', PLAN_TOOL].includes(e.tool)) await trackTasks($, e)
     if (!e.agentId) await update($, mainTool, () => label)
+    else await update($, helpers, (list) => list.map((h) => (h.agentId === e.agentId && !h.done ? { ...h, tool: label.replace(' · ', ' ') } : h)))
     const ran = await next(e)
     if (!e.agentId) await update($, mainTool, () => '')
     if (e.tool === 'Bash' && typeof command === 'string' && /\bgit (commit|push)\b/.test(command)) {
@@ -254,12 +265,45 @@ export const register: Register = (on) => {
     const status = summary.total
       ? `${summary.done}/${summary.total} steps · now: ${summary.current || 'final checks'}`
       : active.length ? `${active.length} helper(s) working` : 'Quiet. Give Claude a task and watch.'
+    if (e.props.placement === 'widget') {
+      return <Text>{`${summary.done}/${summary.total} steps · ${active.length} helper${active.length === 1 ? '' : 's'} working`}</Text>
+    }
     if (!('Svg' in elements)) return <Text>{status}</Text>
     const { Svg } = elements
+    const source = renderScene({ world: kind, lead, helpers: active, moment: m, job: j, mainModel: 'opus' })
+    const scene = <Svg source={source} alt={`${kind}: ${status}`} isInteractive />
+    if (e.props.placement !== 'full') {
+      return (
+        <Box flexDirection="column" gap={1}>
+          {scene}
+          <Text dimColor>{status}</Text>
+        </Box>
+      )
+    }
+    const mark: Record<string, string> = { completed: '✓', in_progress: '▶' }
+    const mins = (since?: number) => (since ? `${Math.max(0, Math.round((Date.now() - since) / 60e3))}m` : '')
+    // The desktop sizes panes in cells of its code font (~7.5 × 17 px): fill the width,
+    // keeping a third of the height for the panels below.
+    const width = Math.round(Math.min(e.props.bodyColumns * CELL_PX.w, (e.props.scroll.bodyRows * CELL_PX.h * 2) / 3 * (16 / 9)))
     return (
-      <Box flexDirection="column" gap={1}>
-        <Svg source={renderScene({ world: kind, lead, helpers: active, moment: m, job: j, mainModel: 'opus' })} alt={`${kind}: ${status}`} isInteractive />
-        <Text dimColor>{status}</Text>
+      <Box flexDirection="column" gap={1} padding={1} alignItems="center">
+        <Svg source={source} alt={`${kind}: ${status}`} width={width} height={Math.round((width * 9) / 16)} isInteractive />
+        <Box flexDirection="row" gap={6} width={Math.round(width / CELL_PX.w)}>
+          <Box flexDirection="column" flexGrow={1}>
+            <Text bold>{summary.total ? `Steps  ${summary.done} of ${summary.total}` : 'Steps'}</Text>
+            {j.tasks.length ? j.tasks.map((t) => <Text dimColor={t.status === 'completed'}>{`${mark[t.status] ?? '○'} ${t.title}`}</Text>) : <Text dimColor>No task list yet.</Text>}
+          </Box>
+          <Box flexDirection="column" flexGrow={1}>
+            <Text bold>{`Helpers  ${active.length} working`}</Text>
+            <Text>{`Lead · opus · ${lead || 'thinking'}`}</Text>
+            {active.map((helper) => (
+              <Box flexDirection="column">
+                <Text>{`● ${helper.type} · ${helper.model ?? ''} · ${helper.tool ?? 'starting'} · ${mins(helper.since)}`}</Text>
+                <Text dimColor>{`   ${helper.task}`}</Text>
+              </Box>
+            ))}
+          </Box>
+        </Box>
       </Box>
     )
   })

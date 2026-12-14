@@ -10,7 +10,7 @@
     {
       "name": "perfect",
       "source": "./plugins/perfect",
-      "description": "One front door (/p), model modes, project-convention learning, reusable UI harness, Angular/NestJS/design skills, quality hooks, themes and a living companion."
+      "description": "One front door (/perfect), model modes, project-convention learning, reusable UI harness, Angular/NestJS/design skills, quality hooks, themes and a living companion."
     },
     {
       "name": "perfect-desk",
