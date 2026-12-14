@@ -7,7 +7,7 @@ A Claude Code setup that does a lot of work on few tokens without dropping quali
 ## Install
 
 ```bash
-git clone https://github.com/devshaki/claude-setup ~/claude-setup
+git clone https://github.com/devshaki/P.E.R.F.E.C.T ~/claude-setup
 ```
 
 ```bash
