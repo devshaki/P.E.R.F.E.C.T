@@ -211,6 +211,8 @@ test('desktop bridge: limits.json from the desk mod drives dynamic mode on each 
   const out = hook('prompt.mjs', { prompt: 'next' }, env);
   assert.match(JSON.parse(out).hookSpecificOutput.additionalContext, /Budget level: plenty/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(cfg, 'settings.json'), 'utf8')).model, 'opus');
+  const applied = JSON.parse(fs.readFileSync(path.join(cfg, 'perfect', 'config.json'), 'utf8'));
+  assert.deepEqual([applied.mainModel, applied.mainEffort], ['opus', 'xhigh']); // what the desk mod steers the open chat to
 });
 
 test('only the front door shows in the / menu, so /perfect cannot complete to a skill', () => {

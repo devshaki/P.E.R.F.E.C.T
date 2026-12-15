@@ -127,6 +127,7 @@ async function refreshHud($: EngineInterface, usage?: { ctx?: number; five?: num
     mood = ctx >= 70 ? 'sweating' : state.busy ? 'working' : mood === 'asking' ? 'asking' : 'idle'
   }
   await update($, hud, () => ({
+    model: prev?.model,
     face: FACES[mood] ?? FACES.idle ?? '(•ᴗ•)',
     name: typeof bud.name === 'string' ? bud.name : 'Nova',
     mood,
@@ -144,6 +145,8 @@ const fmtMin = (m: number) => {
   const total = Math.round(m)
   return total >= 60 ? `${Math.floor(total / 60)}h ${total % 60}m` : `${total}m`
 }
+const MODEL_NAME = /opus|sonnet|haiku|fable/i
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
 const MANUAL_LABELS: Record<string, string> = { eco: 'Eco', balanced: 'Balanced', max: 'Max' }
 
 // ---------- hooks ----------
@@ -186,6 +189,26 @@ export const register: Register = (on) => {
     return next(e)
   })
 
+  // Dynamic mode: settings.json only reaches new chats, so steer this chat's own requests
+  // to the level's main model and effort. Subagents keep the model their definition names.
+  on('turn.step', async function* ($, e, next) {
+    if (e.agentId !== undefined) return yield* next(e)
+    const cfg = await readFileJson($, `${await stateDir($)}/config.json`)
+    let step = e
+    if (cfg.mode === 'dynamic' && typeof cfg.mainModel === 'string') {
+      // opusplan is a session setting, not a model a single request can name: outside plan mode it means Sonnet.
+      const model = cfg.mainModel === 'opusplan' ? 'sonnet' : cfg.mainModel
+      const effort = EFFORTS.find((x) => x === cfg.mainEffort)
+      step = { ...e, model, ...(effort && e.effort !== undefined ? { effort } : {}) }
+    }
+    // The picker shows the chat's own setting, so the status row says which model really answers.
+    const name = MODEL_NAME.exec(step.model)?.[0]
+    const shown = name ? name[0]?.toUpperCase() + name.slice(1).toLowerCase() : step.model
+    const prev = await read($, hud)
+    if (prev && prev.model !== shown) await update($, hud, (cur) => (cur ? { ...cur, model: shown } : cur))
+    return yield* next(step)
+  })
+
   on('turn.complete', async ($, e, next) => {
     await refreshHud($)
     return next(e)
@@ -198,6 +221,7 @@ export const register: Register = (on) => {
     const [icon, levelName] = LEVELS[hd.level] ?? LEVELS[3]
     const parts = [
       `${icon} ${hd.mode === 'dynamic' ? `${levelName} budget` : MANUAL_LABELS[hd.mode] ?? hd.mode}`,
+      ...(hd.model ? [`${hd.model} answering`] : []),
       `Context ${hd.ctx}%`,
       ...(hd.five !== null ? [`5-hour limit ${hd.five}%${hd.fiveResetMin !== null ? `, resets in ${fmtMin(hd.fiveResetMin)}` : ''}`] : []),
       ...(hd.total ? [`${hd.done} of ${hd.total} steps done`] : []),

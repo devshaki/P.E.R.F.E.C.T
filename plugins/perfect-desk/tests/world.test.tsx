@@ -69,6 +69,9 @@ test('the status row above the prompt shows buddy, budget, context, 5h window an
     if ('text' in e) files[e.path] = e.text
     return { value: undefined }
   })
+  on('turn.step', async function* (_, e) {
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null }
+  })
   on('session.measure', (_, e) => ({ changed: e.changed }))
   on('tool.call', () => ({ result: {} }))
   await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: 'Plan', status: 'in_progress' }, { content: 'Build', status: 'pending' }] })
@@ -80,10 +83,12 @@ test('the status row above the prompt shows buddy, budget, context, 5h window an
     changed: ['context', 'rateLimits'],
   })
   expect(JSON.parse(files['/home/me/.claude/perfect/limits.json'] ?? '{}').rate_limits.five_hour.used_percentage).toBe(30)
+  const stream = $.turn.step({ turnId: 't1', index: 0, model: 'claude-sonnet-5-5', messageCount: 1 })
+  while (!(await stream.next()).done);
 
   const ui = await $.ui.mount({ plugin: 'perfect-desk', component: 'AbovePrompt', surface: 'desktop', props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 3, bodyColumns: 80, scroll: { offset: 0, bodyRows: 3 }, view: {} } })
   const row = await ui.find({ type: 'Text', text: /Context/ })
-  expect(row?.text).toBe('🟣 Plenty budget  ·  Context 42%  ·  5-hour limit 30%, resets in 30m  ·  1 of 2 steps done')
+  expect(row?.text).toBe('🟣 Plenty budget  ·  Sonnet answering  ·  Context 42%  ·  5-hour limit 30%, resets in 30m  ·  1 of 2 steps done')
   expect((await ui.find({ type: 'Text', text: /Shaki/ }))?.text).toContain('(•ᴗ•) Shaki')
   await ui.unmount()
 })
@@ -121,4 +126,39 @@ test('the World dashboard opens full-window with steps and what each helper is d
   const glance = await $.ui.mount({ ...PANE, surface: 'desktop', props: { ...PANE.props, placement: 'widget' } })
   expect((await glance.find({ type: 'Text', text: /steps/ }))?.text).toBe('1/2 steps · 1 helper working')
   await glance.unmount()
+})
+
+test('dynamic mode steers this chat to the level model, and leaves subagents alone', async ($, on) => {
+  const files: Record<string, string> = {
+    '/home/me/.claude/perfect/config.json': JSON.stringify({ mode: 'dynamic', level: 0, mainModel: 'sonnet', mainEffort: 'medium' }),
+  }
+  on('env.get', (_, e) => ({ value: e.name === 'HOME' ? '/home/me' : undefined }))
+  on('fs.read', (_, e) => {
+    const text = files[e.path]
+    return text === undefined ? { deny: 'missing' } : { value: text }
+  })
+  const sent: { model: string; effort?: string | number }[] = []
+  on('turn.step', async function* (_, e) {
+    sent.push({ model: e.model, effort: e.effort })
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null }
+  })
+  const step = { turnId: 't1', index: 0, model: 'claude-opus-5-5', effort: 'xhigh', messageCount: 3 } as const
+  const drain = async (input: Parameters<typeof $.turn.step>[0]) => {
+    const stream = $.turn.step(input)
+    while (!(await stream.next()).done);
+  }
+
+  await drain(step)
+  await drain({ ...step, agentId: 'a1' })
+  files['/home/me/.claude/perfect/config.json'] = JSON.stringify({ mode: 'dynamic', level: 3, mainModel: 'opusplan', mainEffort: 'high' })
+  await drain(step)
+  files['/home/me/.claude/perfect/config.json'] = JSON.stringify({ mode: 'eco', level: 1, mainModel: 'sonnet', mainEffort: 'high' })
+  await drain(step)
+
+  expect(sent).toEqual([
+    { model: 'sonnet', effort: 'medium' },
+    { model: 'claude-opus-5-5', effort: 'xhigh' },
+    { model: 'sonnet', effort: 'high' },
+    { model: 'claude-opus-5-5', effort: 'xhigh' },
+  ])
 })

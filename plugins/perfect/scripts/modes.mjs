@@ -115,6 +115,8 @@ export function applyLevel(level) {
     CLAUDE_CODE_SUBAGENT_EFFORT: l.builder[1],
   };
   writeJSON(SETTINGS_FILE, settings);
+  // The desktop mod reads these to switch the running chat too (settings.json only reaches new ones).
+  saveConfig({ mainModel: l.main[0], mainEffort: l.main[1] });
 }
 
 export function setMode(mode) {
