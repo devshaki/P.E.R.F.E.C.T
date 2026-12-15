@@ -33,6 +33,8 @@ test('dynamic budget: burn rate, use-it-or-lose-it and the weekly ceiling', asyn
   assert.equal(name(at(50, 240)), 'critical');
   assert.equal(name(at(96, 90)), 'critical');
   assert.equal(name(at(10, 240)), 'good');
+  assert.equal(name(at(47, 103)), 'steady'); // 53% left is not all spendable: 15% stays in reserve
+  assert.equal(name(at(88, 60)), 'critical');
   assert.equal(name(at(20, 200, 80)), 'tight');
   assert.equal(budgetLevel(undefined, now), null);
 });

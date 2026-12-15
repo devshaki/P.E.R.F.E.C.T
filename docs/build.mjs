@@ -216,7 +216,7 @@ footer{color:var(--muted);font-size:14px}
 <section class="band alt" id="budget"><div class="wrap two">
   <div>
     <h2>A budget that reads your real usage</h2>
-    <p class="lede">In <b>dynamic</b> mode the status line reads your 5-hour and weekly limits and compares how fast you <i>are</i> spending with how fast you <i>can</i>. It then picks a rung: models and effort for you and every helper. In the desktop app the open chat switches on its next message, with no restart and no <code>/model</code>.</p>
+    <p class="lede">In <b>dynamic</b> mode the status line reads your 5-hour and weekly limits and compares how fast you <i>are</i> spending with how fast you <i>can</i>. It plans to leave about 15% of each window unspent, then picks a rung: models and effort for you and every helper. In the desktop app the open chat switches on its next message, with no restart and no <code>/model</code>.</p>
     <div class="examples">
       <div class="ex">30% used, 30 minutes to reset → <b>plenty</b>: use it or lose it, Opus at extra-high effort.</div>
       <div class="ex">50% used, 4 hours to go → <b>critical</b>: you burned too fast, so Sonnet does the work and reviews stay on.</div>

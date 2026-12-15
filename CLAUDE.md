@@ -12,7 +12,7 @@ This repo is the owner's Claude Code setup: a marketplace with two plugins, an i
     - `prompt.mjs`: budget-level notes, the "I don't have more" switch, the taste-feedback nudge. It also reads `limits.json` and ticks dynamic mode.
     - `post-edit.mjs`: Prettier/ESLint on the touched file plus the slop scan.
     - `session.mjs`: a 1–3 line orientation at session start.
-  - `scripts/modes.mjs`: the 6-level model+effort ladder (critical…plenty). `budgetLevel()` uses burn rate against what's allowed, for both the 5h and the weekly window. `tickDynamic()` adds 60 s of hysteresis. `applyLevel()` writes `~/.claude/settings.json` (model, effortLevel, CLAUDE_CODE_SUBAGENT_MODEL/EFFORT) and renders `~/.claude/agents/p-*.md` from `templates/agents/`. It also saves `mainModel`/`mainEffort` in `config.json` for the desk mod.
+  - `scripts/modes.mjs`: the 6-level model+effort ladder (critical…plenty). `budgetLevel()` uses burn rate against what's allowed (keeping a 15% reserve, since a heavier level burns faster than the rate measured so far), for both the 5h and the weekly window. `tickDynamic()` adds 60 s of hysteresis. `applyLevel()` writes `~/.claude/settings.json` (model, effortLevel, CLAUDE_CODE_SUBAGENT_MODEL/EFFORT) and renders `~/.claude/agents/p-*.md` from `templates/agents/`. It also saves `mainModel`/`mainEffort` in `config.json` for the desk mod.
   - `scripts/statusline.mjs`: terminal status line (the terminal only: the desktop app never runs it).
   - `templates/`: the managed `CLAUDE.md` block (between `perfect:begin/end` markers), agent templates, `taste.md`.
   - `themes/*.json`: six native terminal themes. `world/`: the browser World view (`server.mjs` + `index.html` + `scene.js`). `bin/perfect`: the CLI.

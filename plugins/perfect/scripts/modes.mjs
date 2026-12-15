@@ -28,6 +28,8 @@ export const MODES = ['dynamic', ...Object.keys(MANUAL)];
 
 const WINDOWS = { five_hour: 300, seven_day: 7 * 24 * 60 }; // minutes
 const MIN_SAMPLE_MIN = 15; // do not trust a burn rate measured over less than this
+// Never plan to spend the last slice of a window: a heavier level burns faster than the rate measured so far.
+const RESERVE_PCT = 15;
 
 function toMs(resetsAt) {
   if (typeof resetsAt === 'number') return resetsAt < 1e12 ? resetsAt * 1000 : resetsAt;
@@ -41,7 +43,7 @@ function headroom(limit, windowMin, now) {
   const leftMin = Math.max(1, (toMs(limit.resets_at) - now) / 60e3);
   const elapsedMin = Math.max(MIN_SAMPLE_MIN, windowMin - leftMin);
   const spentRate = Math.max(used, 1) / elapsedMin;
-  const allowedRate = (100 - used) / leftMin;
+  const allowedRate = Math.max(0, 100 - RESERVE_PCT - used) / leftMin;
   return { used, leftMin, ratio: allowedRate / spentRate };
 }
 
