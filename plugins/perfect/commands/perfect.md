@@ -18,7 +18,7 @@ Route by the first word of the arguments. Keep your own output short.
 | `ship` | Follow the `ship` skill. |
 | `review [target]` | Run `p-critic` on the diff (or target), then offer `/code-review` or `/security-review` for a deeper pass. |
 | `swarm <task>` | Follow the `workflow` skill, with parallel builders for independent slices. |
-| `mode [dynamic\|eco\|balanced\|max]` | Run `perfect mode <arg>` and show `perfect status`. Explain in one line what changes now (agents, defaults for new sessions) and that `/model` switches the current session immediately. |
+| `mode [dynamic\|eco\|balanced\|max]` | Run `perfect mode <arg>` and show `perfect status`. Explain in one line what changes now (agents and new sessions; in dynamic mode the desktop app also switches this chat on its next message, while manual modes need `/model` for the current session). |
 | `taste` | Run `perfect taste` and show it. Offer to edit or prune entries. |
 | `status`, `doctor`, `stats` | Run `perfect <word>` and show the output as-is. For doctor, offer to fix what is red. |
 | `buddy …` | Run `perfect buddy …`. With no args, show the buddy and the options (name, species: blob, bot, cat, owl, ghost; on/off). |

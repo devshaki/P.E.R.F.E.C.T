@@ -12,7 +12,7 @@ This repo is the owner's Claude Code setup: a marketplace with two plugins, an i
     - `prompt.mjs`: budget-level notes, the "I don't have more" switch, the taste-feedback nudge. It also reads `limits.json` and ticks dynamic mode.
     - `post-edit.mjs`: Prettier/ESLint on the touched file plus the slop scan.
     - `session.mjs`: a 1–3 line orientation at session start.
-  - `scripts/modes.mjs`: the 6-level model+effort ladder (critical…plenty). `budgetLevel()` uses burn rate against what's allowed, for both the 5h and the weekly window. `tickDynamic()` adds 60 s of hysteresis. `applyLevel()` writes `~/.claude/settings.json` (model, effortLevel, CLAUDE_CODE_SUBAGENT_MODEL/EFFORT) and renders `~/.claude/agents/p-*.md` from `templates/agents/`.
+  - `scripts/modes.mjs`: the 6-level model+effort ladder (critical…plenty). `budgetLevel()` uses burn rate against what's allowed, for both the 5h and the weekly window. `tickDynamic()` adds 60 s of hysteresis. `applyLevel()` writes `~/.claude/settings.json` (model, effortLevel, CLAUDE_CODE_SUBAGENT_MODEL/EFFORT) and renders `~/.claude/agents/p-*.md` from `templates/agents/`. It also saves `mainModel`/`mainEffort` in `config.json` for the desk mod.
   - `scripts/statusline.mjs`: terminal status line (the terminal only: the desktop app never runs it).
   - `templates/`: the managed `CLAUDE.md` block (between `perfect:begin/end` markers), agent templates, `taste.md`.
   - `themes/*.json`: six native terminal themes. `world/`: the browser World view (`server.mjs` + `index.html` + `scene.js`). `bin/perfect`: the CLI.
@@ -20,6 +20,7 @@ This repo is the owner's Claude Code setup: a marketplace with two plugins, an i
   - `/world` opens the World pane; `/look <name>` applies an app look.
   - The `AbovePrompt` status row is the desktop replacement for the status line.
   - The `session.measure` hook forwards rate limits to `~/.claude/perfect/limits.json`, which is how dynamic mode works in the desktop app.
+  - The `turn.step` hook (an async generator, as streaming events require) rewrites each main-chat request to `config.json`'s `mainModel`/`mainEffort` in dynamic mode (`opusplan` → `sonnet`), so the open chat follows the level; settings.json only reaches new chats. It also records the model it sent for the status row's "X answering" (the model asked for, not read back from the reply). Subagents are left alone.
   - `hooks/scene.js` must stay identical to `plugins/perfect/world/scene.js` (`npm run sync-scene`).
 - `docs/build.mjs` generates `docs/index.html` from the real code. The published guide: https://claude.ai/artifact/V2BLuyaQkXkcPRECkEXmPq
 - `test/run.mjs`: end-to-end tests. `plugins/perfect-desk/tests/`: mod tests (`claude plugin test`).
@@ -27,8 +28,8 @@ This repo is the owner's Claude Code setup: a marketplace with two plugins, an i
 ## Rules
 - Zero dependencies in `plugins/perfect` (Node ≥ 18 built-ins only). Hooks print nothing when there's nothing to say: every printed line costs tokens.
 - After any change: `npm test` (unit + `claude plugin validate` ×3 + `claude plugin test`), then `npm run docs` if docs-visible, then `./install.sh` to apply locally.
-- State lives in `~/.claude/perfect/`: `config.json` (mode, level, palette, world), `state.json`, `buddy.json`, `taste.md`, `limits.json`, `events.jsonl`.
+- State lives in `~/.claude/perfect/`: `config.json` (mode, level, mainModel, mainEffort, palette, world), `state.json`, `buddy.json`, `taste.md`, `limits.json`, `events.jsonl`.
 - Commit style: conventional commits (`feat(desk): …`, `fix(doctor): …`). Push to `main` of github.com/devshaki/P.E.R.F.E.C.T only when the owner asks.
 
 ## Status (first install on this Mac)
-Built and tested in a cloud session. Not yet verified inside the real desktop app: the status row, `/look`, `/world`, dynamic mode ticking from real usage, agents switching model, hook payload shapes for real subagent and task events. Treat the first real runs as the test; fix what's off at the source and add a test for it.
+Built and tested in a cloud session. Verified in the real desktop app (2026-12-15): the status row, `/look`, `/world` full-window, `limits.json` matching the usage card, dynamic mode ticking, p-* agents, SubagentStart/Stop payloads, and the open chat switching model (the transcript records `claude-sonnet-5-5` after a level drop). Not yet seen: the terminal status line on this Mac, `opusplan` levels inside plan mode. Treat the first real runs as the test; fix what's off at the source and add a test for it.

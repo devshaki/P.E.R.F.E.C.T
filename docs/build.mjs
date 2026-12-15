@@ -191,7 +191,7 @@ footer{color:var(--muted);font-size:14px}
     <div class="cmd"><code>git clone https://github.com/devshaki/P.E.R.F.E.C.T ~/claude-setup</code><button class="copy" data-copy="git clone https://github.com/devshaki/P.E.R.F.E.C.T ~/claude-setup">Copy</button></div>
     <div class="cmd"><code>~/claude-setup/install.sh</code><button class="copy" data-copy="~/claude-setup/install.sh">Copy</button></div>
     <div class="status mono"><span class="a">(•̀ᴗ•́) Nova</span> Lv4 on it │ 🟢 ⚡steady │ <span class="i">Opus 5.5 ·high</span> │ <span class="g">▰▰▰▰</span>▱▱▱▱▱▱ 42% │ 5h 31% ⏱2h10 │ $1.84 │ ⎇ feat/filters │ 👥 5</div>
-    <p class="note">That is the terminal status line: your buddy, budget level, model and effort, context, 5-hour window, cost, branch and helpers at work. In the desktop app a plain-words row sits above the prompt box: <code>🟢 Steady budget · Context 42% · 5-hour limit 31%, resets in 2h 10m · 3 of 5 steps done</code>. Zero tokens either way.</p>
+    <p class="note">That is the terminal status line: your buddy, budget level, model and effort, context, 5-hour window, cost, branch and helpers at work. In the desktop app a plain-words row sits above the prompt box: <code>🟢 Steady budget · Sonnet answering · Context 42% · 5-hour limit 31%, resets in 2h 10m · 3 of 5 steps done</code>. Zero tokens either way.</p>
   </div>
   <div class="scene">${scene('pitcrew')}</div>
 </div></header>
@@ -216,13 +216,13 @@ footer{color:var(--muted);font-size:14px}
 <section class="band alt" id="budget"><div class="wrap two">
   <div>
     <h2>A budget that reads your real usage</h2>
-    <p class="lede">In <b>dynamic</b> mode the status line reads your 5-hour and weekly limits and compares how fast you <i>are</i> spending with how fast you <i>can</i>. It then picks a rung: models and effort for you and every helper.</p>
+    <p class="lede">In <b>dynamic</b> mode the status line reads your 5-hour and weekly limits and compares how fast you <i>are</i> spending with how fast you <i>can</i>. It then picks a rung: models and effort for you and every helper. In the desktop app the open chat switches on its next message, with no restart and no <code>/model</code>.</p>
     <div class="examples">
       <div class="ex">30% used, 30 minutes to reset → <b>plenty</b>: use it or lose it, Opus at extra-high effort.</div>
       <div class="ex">50% used, 4 hours to go → <b>critical</b>: you burned too fast, so Sonnet does the work and reviews stay on.</div>
       <div class="ex">Weekly at 80% with 4 days left → capped at <b>tight</b>, so you aren't locked out on Thursday.</div>
     </div>
-    <p class="note">Scouts and runners stay on Haiku at every rung, and the reviewer never drops below Sonnet: saving tokens never means shipping unreviewed work. Manual modes: <code>eco</code>, <code>balanced</code>, <code>max</code>. API-billing accounts report no limits, so dynamic stays at steady.</p>
+    <p class="note">Scouts and runners stay on Haiku at every rung, and the reviewer never drops below Sonnet: saving tokens never means shipping unreviewed work. Manual modes: <code>eco</code>, <code>balanced</code>, <code>max</code>. API-billing accounts report no limits, so dynamic stays at steady. The picker keeps showing the chat's own setting; the status row says which model really answers. Careful and steady plan with Opus in new chats; an open chat runs them on Sonnet.</p>
   </div>
   <div>${ladder}</div>
 </div></section>
@@ -288,7 +288,7 @@ footer{color:var(--muted);font-size:14px}
 <section class="band alt faq" id="help"><div class="wrap">
   <h2>Help and switches</h2>
   <details><summary>Turn a feature off for one project</summary><p>Create <code>.claude/perfect.json</code> with any of <code>{"guard": false, "format": false, "lint": false, "slop": false}</code>.</p></details>
-  <details><summary>The model didn't change after /perfect mode</summary><p>Helpers switch right away. Your main session picks up the new model in the next session, or immediately with <code>/model</code>. Effort applies live.</p></details>
+  <details><summary>The model didn't change after /perfect mode</summary><p>Helpers switch right away. In dynamic mode the desktop app also switches the open chat on its next message: the model picker still shows the old one, so trust the status row (<code>Sonnet answering</code>). Manual modes (eco, balanced, max) and the terminal reach the main chat in the next session, or now with <code>/model</code>.</p></details>
   <details><summary>Dynamic mode says "no usage data"</summary><p>Usage limits are reported for Pro and Max subscriptions only. On API billing it holds the steady rung; pick a manual mode if you prefer.</p></details>
   <details><summary>The UI preview fails</summary><p>Check <code>.claude/ui-harness/config.json</code> (base URL, login selectors), run <code>npm install --prefix .claude/ui-harness</code>, and pass <code>--mock</code> when backends are down. The harness prints the error and a screenshot of where it stopped.</p></details>
   <details><summary>Add Superpowers</summary><p><code>./install.sh --with-superpowers</code>. It is heavier and opinionated, so it's off by default; the workflow skill already borrows its plan → subagent → two-stage review loop.</p></details>

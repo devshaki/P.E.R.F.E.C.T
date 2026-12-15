@@ -34,7 +34,7 @@ const commands = {
     const [mode] = args;
     if (!mode) return commands.status();
     const level = modes.setMode(mode);
-    out(`mode → ${mode} (${modes.LEVELS[level].icon} ${modes.LEVELS[level].name}). New sessions use it; agents switch now.`);
+    out(`mode → ${mode} (${modes.LEVELS[level].icon} ${modes.LEVELS[level].name}). New sessions use it; agents switch now${mode === 'dynamic' ? '; open desktop chats switch on their next message' : ''}.`);
   },
 
   status() {
