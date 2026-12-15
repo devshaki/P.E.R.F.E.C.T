@@ -46,12 +46,12 @@ const ladder = LEVELS.map((l, i) => {
 }).join('');
 
 const recipes = [
-  ['Change a screen', '/perfect ui rooms page: add a status filter', ['Reads your taste profile and the screen\'s tokens', 'Builds it, screenshots it with the project harness', 'Shows you the preview and asks "looks good / tweak it"', 'Saves every piece of feedback to your taste profile']],
+  ['Change a screen', 'add a status filter to the rooms page', ['Reads your taste profile and the screen\'s tokens', 'Builds it, screenshots it with the project harness', 'Shows you the preview and asks "looks good / tweak it"', 'Saves every piece of feedback to your taste profile']],
   ['Add an endpoint + DTO', 'add GET /rooms?status= to RoomManager', ['Scout finds where DTOs live (panther-common) and copies a sibling service', 'Guard asks you if a DTO lands anywhere else', 'Runs only the affected spec, then a two-stage review']],
-  ['Big feature, cheap', '/perfect swarm room filters end to end', ['Plans independent slices and shows you the plan', 'Parallel Sonnet builders, Haiku scouts and runners', 'Opus reviews twice: did it do what was asked, then is it clean']],
-  ['Review and ship', '/perfect ship', ['Checks scope, then critic review and fixes', 'Tests, type check, lint (failures only)', 'Commits in your repo\'s message style; PR only when you ask']],
-  ['Save tokens right now', '/perfect mode eco', ['Sonnet main at high effort, cheap Haiku helpers', 'Reviews and tests still run: quality floor stays', 'Back to automatic with /perfect mode dynamic']],
-  ['New repo, first day', '/perfect learn', ['Reads CLAUDE.md, DEEP_DIVE, DESIGN.md and graphify first', 'Haiku scouts map DTOs, services, UI library and tokens', 'Writes .claude/conventions.md and asks what it could not tell']],
+  ['Big feature, cheap', 'build room filters end to end', ['Plans independent slices and shows you the plan', 'Parallel Sonnet builders, Haiku scouts and runners', 'Opus reviews twice: did it do what was asked, then is it clean']],
+  ['Review and ship', 'ship it', ['Checks scope, then critic review and fixes', 'Tests, type check, lint (failures only)', 'Commits in your repo\'s message style; PR only when you ask']],
+  ['Save tokens right now', 'go eco', ['Sonnet main at high effort, cheap Haiku helpers', 'Reviews and tests still run: quality floor stays', 'Say "go dynamic" to switch back']],
+  ['New repo, first day', 'just start asking', ['Reads CLAUDE.md, DEEP_DIVE, DESIGN.md and graphify first', 'Haiku scouts map DTOs, services, UI library and tokens', 'Writes .claude/conventions.md and asks what it could not tell']],
 ];
 
 const commands = [
@@ -73,7 +73,7 @@ const commands = [
   ['perfect palette <name>', 'Status line colours to match a theme'],
   ['perfect stats', 'Today: sessions, helpers, ships, catches'],
   ['perfect buddy name <n>', 'Rename your companion'],
-  ['/world  ·  /look <name>', 'Desktop app: World pane, app-wide look'],
+  ['/world pitcrew  ·  /look <name>', 'Desktop app: full-window World dashboard, app-wide look'],
   ['./install.sh --uninstall', 'Remove everything except your taste and buddy'],
 ];
 
@@ -187,11 +187,11 @@ footer{color:var(--muted);font-size:14px}
 <header class="band"><div class="wrap hero">
   <div>
     <h1>Your Claude Code, tuned to you</h1>
-    <p class="lede">One command, <code>/perfect</code>, a model and effort budget that follows your real usage, code that follows <em>your</em> project, previews that learn your taste, and a crew you can watch work.</p>
+    <p class="lede">Just ask in plain words: it picks plan, swarm, review or ship itself. A model and effort budget that follows your real usage, code that follows <em>your</em> project, previews that learn your taste, and a crew you can watch work.</p>
     <div class="cmd"><code>git clone https://github.com/devshaki/P.E.R.F.E.C.T ~/claude-setup</code><button class="copy" data-copy="git clone https://github.com/devshaki/P.E.R.F.E.C.T ~/claude-setup">Copy</button></div>
     <div class="cmd"><code>~/claude-setup/install.sh</code><button class="copy" data-copy="~/claude-setup/install.sh">Copy</button></div>
     <div class="status mono"><span class="a">(•̀ᴗ•́) Nova</span> Lv4 on it │ 🟢 ⚡steady │ <span class="i">Opus 5.5 ·high</span> │ <span class="g">▰▰▰▰</span>▱▱▱▱▱▱ 42% │ 5h 31% ⏱2h10 │ $1.84 │ ⎇ feat/filters │ 👥 5</div>
-    <p class="note">That is the terminal status line: your buddy, budget level, model and effort, context, 5-hour window, cost, branch and helpers at work. In the desktop app the same facts sit in a row above the prompt box. Zero tokens either way.</p>
+    <p class="note">That is the terminal status line: your buddy, budget level, model and effort, context, 5-hour window, cost, branch and helpers at work. In the desktop app a plain-words row sits above the prompt box: <code>🟢 Steady budget · Context 42% · 5-hour limit 31%, resets in 2h 10m · 3 of 5 steps done</code>. Zero tokens either way.</p>
   </div>
   <div class="scene">${scene('pitcrew')}</div>
 </div></header>
@@ -203,7 +203,7 @@ footer{color:var(--muted);font-size:14px}
     <div class="step"><h3>Install</h3><p>Clone and run <code>install.sh</code>. It adds this plugin, the official Angular skills, Impeccable, Taste, UI UX Pro Max, Context7, Playwright and TypeScript LSP.</p></div>
     <div class="step"><h3>Restart and check</h3><p>Restart Claude Code, then run <code>/perfect doctor</code>. Everything should be green; it offers to fix what isn't.</p></div>
     <div class="step"><h3>Pick a look</h3><p><code>/theme</code> → Launch, Panther, Midnight Neon, Desert, Paper or Mono Pro. In the desktop app: <code>/look launch</code>.</p></div>
-    <div class="step"><h3>Teach it a repo</h3><p>Open a project and run <code>/perfect learn</code>. From then on, code goes where your project puts it.</p></div>
+    <div class="step"><h3>Teach it a repo</h3><p>Open a project and ask for anything: it learns the repo's conventions before its first change. From then on, code goes where your project puts it.</p></div>
   </div>
 </div></section>
 
@@ -264,7 +264,7 @@ footer{color:var(--muted);font-size:14px}
     <ul class="clean">
       <li><b>Pit Crew</b>: tyre crews are builders, jacks are scouts, the release man is the reviewer. Tyre compound = budget, fuel = context left. A ship gets "GO GO GO".</li>
       <li><b>Classroom</b>: the teacher plans on the board, students build, the principal grades.</li>
-      <li>Terminal: <code>perfect world pitcrew</code>. Desktop app: <code>/world</code> opens it as a side pane.</li>
+      <li>Terminal: <code>perfect world pitcrew</code>. Desktop app: <code>/world pitcrew</code> opens a full-window dashboard: the scene on top, every step and each helper's live tool below. Escape returns to the chat.</li>
     </ul>
     <div class="moods">${moods.map(([m, why]) => `<div class="mood"><b>${esc(face('blob', m, 0))}</b>${esc(m)} · ${esc(why)}</div>`).join('')}</div>
     <p class="note">Rename it with <code>perfect buddy name Shaki</code>; species: blob, bot, cat, owl, ghost. It levels up as you ship.</p>
