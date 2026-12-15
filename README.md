@@ -31,7 +31,7 @@ The installer backs up `~/.claude/settings.json` first and only changes what it 
 | Taste memory | Every UI preview's feedback goes into `~/.claude/perfect/taste.md`; said 3 times, it becomes a hard rule |
 | Skills | angular (on top of the official angular/skills), nestjs, ui-design (routes to Impeccable / Taste / UI UX Pro Max / frontend-design), clean-code, workflow, ship |
 | Quality hooks | Prettier + ESLint on the edited file, slop scan (`any`, logs, TODOs, placeholders, commented-out code), errors only |
-| Desktop app | Fully supported: a status row above the prompt box (buddy, budget, the model really answering, context, 5h window, job progress) replaces the terminal status line and feeds dynamic mode; `/world` and `/look` |
+| Desktop app | Fully supported: a status row above the prompt box (buddy, budget, the model in use, context, 5h window, job progress) replaces the terminal status line and feeds dynamic mode; `/world` and `/look` |
 | Companion | A buddy in the status line whose mood follows real events (zero tokens), plus a live World view with job progress: `perfect world pitcrew` or `/world` in the desktop app |
 | Themes | Launch, Panther, Midnight Neon, Desert, Paper, Mono Pro for the terminal (`/theme`), status line (`perfect palette`) and desktop app (`/look`) |
 
