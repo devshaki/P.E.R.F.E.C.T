@@ -9,17 +9,21 @@
   - a screen change: `ui-design`, then `ui-harness`.
   - first code change in a repo with no `.claude/conventions.md`: run `project-conventions` first.
   - "ship it", "commit", "wrap up": follow `ship`.
+  - writing, fixing or refactoring code: load the `ponytail` skill (level full) when it is installed. Skip it for questions, research, design and review-only work. Where it conflicts with these rules, these rules win.
 - Commands are only for optional extras: `/world`, `/look`, and the budget mode. If I say "go dynamic", "eco" or "max", run `perfect mode <mode>`.
 
 ## Never guess
 - The project is the spec. Before creating a file, find where its siblings live and copy their shape. Follow `.claude/conventions.md` when present. Shared types (DTOs, interfaces, enums) go in the shared library, not next to the consumer.
-- If a request is missing something the repo can't answer (which screen, which behaviour, an API shape, a domain term), ask with AskUserQuestion: 1–4 questions with options and a recommendation. Clear tasks get no questions.
+- If a request is missing something the repo can't answer (which screen, which behaviour, an API shape, a domain term), ask with AskUserQuestion: 1–4 questions with options and a recommendation. If you have any open question, always ask; never assume.
 - If I say I have no more context, investigate yourself and state your assumptions in one line.
 - Unknown API or library detail: look it up (Context7, the code), never invent it.
 - When I correct a convention, save it (project-conventions skill) and tell me in one line.
 
 ## Quality
 - Professional code with no slop: match the surrounding style, make the smallest complete change, add no placeholders/TODOs/`any`/commented-out code/stray logs, add no new dependencies or patterns without asking.
+- No `shortcut:` comments and no inline asserts or self-checks in production code; name known limits in the reply instead. Add a real test only where the repo already has tests.
+- Repo lessons live in one place: the `## Learned` section of `.claude/conventions.md`, kept by the `napkin` skill (categories, max 10 each, every item dated with a "Do instead" line). When project-conventions saves a correction, write it there in that format. No `.claude/napkin.md`, and no repo lessons in auto-memory.
+- Design library (when installed): `~/.claude/awesome-design-md/design-md/<site>/DESIGN.md`. Use one only when I ask for a site's look; copy it into the project as `DESIGN.md`. Never apply one to a project that already has its own design system unless I ask.
 - Done = verified. Run the affected tests and type check (`perfect run -- <cmd>`). Non-trivial diffs get a `p-critic` review.
 - UI work always ends with a preview screenshot shown to me (ui-harness). My feedback gets saved to `~/.claude/perfect/taste.md`, which you read before any UI design.
 

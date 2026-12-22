@@ -26,6 +26,8 @@ function apply() {
     saveConfig({ previousStatusLine: settings.statusLine });
   }
   settings.statusLine = { type: 'command', command: statusCommand, padding: 0, refreshInterval: 2 };
+  // Ponytail's rules go only to the builder subagent.
+  settings.env = { ...settings.env, PONYTAIL_SUBAGENT_MATCHER: 'p-builder' };
   writeJSON(SETTINGS_FILE, settings);
 
   const block = fs.readFileSync(path.join(ROOT, 'templates', 'CLAUDE.md'), 'utf8');
@@ -53,6 +55,7 @@ function remove() {
   if (settings.env) {
     delete settings.env.CLAUDE_CODE_SUBAGENT_MODEL;
     delete settings.env.CLAUDE_CODE_SUBAGENT_EFFORT;
+    delete settings.env.PONYTAIL_SUBAGENT_MATCHER;
     if (!Object.keys(settings.env).length) delete settings.env;
   }
   delete settings.effortLevel;

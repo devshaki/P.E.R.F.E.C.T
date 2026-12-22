@@ -64,6 +64,26 @@ if [ "$CORE" = 0 ]; then
   try claude plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill
   try claude plugin install ui-ux-pro-max@ui-ux-pro-max-skill
 
+  say "More skills: Ponytail, Unslop, Elephant-Goldfish, Claude Code Setup, Founder Skill"
+  try claude plugin marketplace add dietrichgebert/ponytail
+  try claude plugin install ponytail@ponytail
+  try claude plugin marketplace add heydamir/unslop
+  try claude plugin install unslop@heydamir
+  try claude plugin marketplace add google/elephant-goldfish-model
+  try claude plugin install egm@egm
+  try claude plugin install claude-code-setup@claude-plugins-official
+  try claude plugin marketplace add Jakeschincariol/founder-skill
+  try claude plugin install founder-skill@founder-skill
+  # Ponytail starts off; the CLAUDE.md block loads it only for code work.
+  PT_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/ponytail/config.json"
+  [ -f "$PT_CFG" ] || { mkdir -p "$(dirname "$PT_CFG")" && printf '{\n  "defaultMode": "off"\n}\n' > "$PT_CFG"; }
+
+  say "Napkin (repo lessons live in conventions.md) and the design library"
+  CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+  [ -d "$CLAUDE_HOME/skills/napkin" ] || try git clone --depth 1 https://github.com/blader/napkin.git "$CLAUDE_HOME/skills/napkin"
+  [ -d "$CLAUDE_HOME/skills/napkin" ] && cp "$PLUGIN/templates/napkin/SKILL.md" "$CLAUDE_HOME/skills/napkin/SKILL.md"
+  [ -d "$CLAUDE_HOME/awesome-design-md" ] || try git clone --depth 1 https://github.com/VoltAgent/awesome-design-md.git "$CLAUDE_HOME/awesome-design-md"
+
   say "Official Angular skills (angular/skills)"
   try npx -y skills add https://github.com/angular/skills -g -a claude-code -y
 
