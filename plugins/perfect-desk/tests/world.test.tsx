@@ -83,7 +83,7 @@ test('the status row above the prompt shows buddy, budget, context, 5h window an
     changed: ['context', 'rateLimits'],
   })
   expect(JSON.parse(files['/home/me/.claude/perfect/limits.json'] ?? '{}').rate_limits.five_hour.used_percentage).toBe(30)
-  const stream = $.turn.step({ turnId: 't1', index: 0, model: 'claude-sonnet-5-5', messageCount: 1 })
+  const stream = $.turn.step({ turnId: 't1', index: 0, model: 'claude-sonnet-5-6', messageCount: 1 })
   while (!(await stream.next()).done);
 
   const ui = await $.ui.mount({ plugin: 'perfect-desk', component: 'AbovePrompt', surface: 'desktop', props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 3, bodyColumns: 80, scroll: { offset: 0, bodyRows: 3 }, view: {} } })
@@ -142,7 +142,7 @@ test('dynamic mode steers this chat to the level model, and leaves subagents alo
     sent.push({ model: e.model, effort: e.effort })
     return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null }
   })
-  const step = { turnId: 't1', index: 0, model: 'claude-opus-5-5', effort: 'xhigh', messageCount: 3 } as const
+  const step = { turnId: 't1', index: 0, model: 'claude-opus-5-6', effort: 'xhigh', messageCount: 3 } as const
   const drain = async (input: Parameters<typeof $.turn.step>[0]) => {
     const stream = $.turn.step(input)
     while (!(await stream.next()).done);
@@ -157,8 +157,8 @@ test('dynamic mode steers this chat to the level model, and leaves subagents alo
 
   expect(sent).toEqual([
     { model: 'sonnet', effort: 'medium' },
-    { model: 'claude-opus-5-5', effort: 'xhigh' },
+    { model: 'claude-opus-5-6', effort: 'xhigh' },
     { model: 'sonnet', effort: 'high' },
-    { model: 'claude-opus-5-5', effort: 'xhigh' },
+    { model: 'claude-opus-5-6', effort: 'xhigh' },
   ])
 })

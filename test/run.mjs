@@ -151,14 +151,14 @@ test('status line renders model, effort, context and the 5h window', () => {
   const out = hook(
     'statusline.mjs',
     {
-      model: { display_name: 'Claude Opus 5.5' },
+      model: { display_name: 'Claude Opus 5.6' },
       effort: { level: 'high' },
       context_window: { used_percentage: 42 },
       rate_limits: { five_hour: { used_percentage: 30, resets_at: Date.now() / 1000 + 1800 } },
     },
     { CLAUDE_CONFIG_DIR: tmp('status'), NO_COLOR: '1' },
   );
-  assert.match(out, /Opus 5\.5 ·high/);
+  assert.match(out, /Opus 5\.6 ·high/);
   assert.match(out, /42%/);
   assert.match(out, /5h 30%/);
 });
