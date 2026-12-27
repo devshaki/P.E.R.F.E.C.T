@@ -27,6 +27,8 @@
 - Bugs: reproduce first, fix the cause. After two failed fixes, stop guessing and find the cause.
 - Never skip, delete or loosen a test or a check to make it pass.
 - Never remove or change behaviour I did not mention without asking.
+- A refused command or edit means stop: do not reach the same result another way. Say what was refused and what is left.
+- A clear bug fix or small change goes straight to work: no brainstorming or design round.
 
 ## Quality
 - Professional code with no slop: match the surrounding style, make the smallest complete change, add no placeholders/TODOs/`any`/commented-out code/stray logs, add no new dependencies or patterns without asking.

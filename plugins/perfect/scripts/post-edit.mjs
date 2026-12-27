@@ -5,7 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { appendEvent, emitContext, projectSwitches, readStdinJSON, STATE_DIR, updateState } from './lib.mjs';
+import { appendEvent, emitContext, projectSwitches, readJSON, readStdinJSON, STATE_DIR, updateState } from './lib.mjs';
 
 const input = await readStdinJSON();
 const toolInput = input.tool_input || {};
@@ -63,7 +63,18 @@ function run(tool, args) {
   }
 }
 
-if (switches.format !== false) run('prettier', ['--write', '--log-level', 'warn']);
+// Without a config Prettier applies its own defaults and rewrites the whole file.
+function hasPrettierConfig() {
+  for (let dir = path.dirname(file); dir !== path.dirname(dir); dir = path.dirname(dir)) {
+    const names = fs.readdirSync(dir);
+    if (names.some((n) => /^(\.prettierrc(\..+)?|prettier\.config\.[cm]?[jt]s)$/.test(n))) return true;
+    if (names.includes('package.json') && readJSON(path.join(dir, 'package.json'), {}).prettier) return true;
+    if (names.includes('.git')) break;
+  }
+  return false;
+}
+
+if (switches.format !== false && hasPrettierConfig()) run('prettier', ['--write', '--log-level', 'warn']);
 
 if (switches.lint !== false && /^(ts|tsx|js|jsx|mjs|cjs|html)$/.test(ext)) {
   const out = run('eslint', ['--format', 'unix', '--no-warn-ignored']);

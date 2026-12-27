@@ -379,3 +379,23 @@ test('the first UI edit of a session brings the taste profile with it', () => {
   fs.writeFileSync(path.join(dir, '.claude', 'perfect.json'), '{"taste": false}');
   assert.equal(edit('d.scss', { session_id: 's3' }), '');
 });
+
+test('the formatter only runs where the project has chosen a style', () => {
+  const dir = tmp('format');
+  const bin = path.join(dir, 'node_modules', '.bin');
+  fs.mkdirSync(bin, { recursive: true });
+  fs.writeFileSync(path.join(bin, 'prettier'), '#!/usr/bin/env node\nrequire("fs").writeFileSync(process.argv.at(-1), "formatted");\n', { mode: 0o755 });
+  const file = path.join(dir, 'src', 'a.ts');
+  fs.mkdirSync(path.dirname(file));
+  const edit = () => {
+    fs.writeFileSync(file, 'const a = 1');
+    hook('post-edit.mjs', { tool_input: { file_path: file } }, { CLAUDE_PROJECT_DIR: dir, CLAUDE_CONFIG_DIR: tmp('format-cfg') });
+    return fs.readFileSync(file, 'utf8');
+  };
+  assert.equal(edit(), 'const a = 1', 'no config: the file keeps its own style');
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"prettier":{}}');
+  assert.equal(edit(), 'formatted');
+  fs.writeFileSync(path.join(dir, 'package.json'), '{}');
+  fs.writeFileSync(path.join(dir, '.prettierrc'), '{}');
+  assert.equal(edit(), 'formatted');
+});

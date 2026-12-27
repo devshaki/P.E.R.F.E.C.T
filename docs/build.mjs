@@ -251,7 +251,7 @@ footer{color:var(--muted);font-size:14px}
 <section class="band alt"><div class="wrap">
   <h2>Quality gates that cost almost nothing</h2>
   <div class="recipes">
-    <div class="recipe"><h3>After every edit</h3><ol><li>Your Prettier and ESLint on that one file</li><li>Slop scan: <code>any</code>, stray logs, TODOs, placeholders, commented-out code, skipped tests, silenced checks, empty catches, secrets</li><li>Silent when clean</li></ol></div>
+    <div class="recipe"><h3>After every edit</h3><ol><li>Your Prettier (if the project has a config) and ESLint on that one file</li><li>Slop scan: <code>any</code>, stray logs, TODOs, placeholders, commented-out code, skipped tests, silenced checks, empty catches, secrets</li><li>Silent when clean</li></ol></div>
     <div class="recipe"><h3>Before "done"</h3><ol><li>Done gate: changed code with no passing check or review is sent back once</li><li>Affected tests through <code>perfect run</code> (failures only)</li><li>Two-stage critic: spec, then quality and your taste rules</li><li>UI: a preview you have seen</li></ol></div>
     <div class="recipe"><h3>Design skills, picked per job</h3><ol><li>Impeccable for polish and audits</li><li>Taste for bold new screens (only at good/plenty budget)</li><li>UI UX Pro Max for brand-new design systems</li></ol></div>
   </div>
