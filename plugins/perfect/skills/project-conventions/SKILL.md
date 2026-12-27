@@ -1,6 +1,6 @@
 ---
 name: project-conventions
-description: Learn how THIS project is built (where DTOs, interfaces, enums, config, guards, components and design tokens live; naming; patterns) and record it in .claude/conventions.md, so code follows the project instead of generic defaults. Use on /perfect learn, before the first change in an unfamiliar repo or area, or when the user corrects where or how something should be written.
+description: Learn how THIS project is built (where DTOs, interfaces, enums, config, guards, components and design tokens live; naming; patterns) and record it in .claude/conventions.md, so code follows the project instead of generic defaults. Use when asked to write up how a repo is laid out or where new files belong (onboarding, first day in a repo), on /perfect learn, before the first change in an unfamiliar repo or area, or when the user corrects where or how something should be written.
 user-invocable: false
 ---
 
