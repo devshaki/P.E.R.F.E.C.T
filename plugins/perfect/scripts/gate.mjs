@@ -11,10 +11,10 @@ const PREFIX = /^[\s(]*(?:(?:\w+=\S*|env|time|sudo|npx|bunx|pnpm exec|perfect ru
 const CHECK = new RegExp(
   '^(?:' +
     [
-      String.raw`(?:npm|pnpm|yarn|bun)(?:\s+(?:(?:-w|-C|--prefix|--filter|--workspace|--dir)[ =]\S+|workspace\s+\S+|-\S+))*\s+(?:t|(?:run\s+)?(?:test|lint|build|type-?check|check|e2e)(?::\S+)?)`,
+      String.raw`(?:npm|pnpm|yarn|bun)(?:\s+(?:(?:-w|-C|--prefix|--filter|--workspace|--dir)[ =]\S+|workspace\s+\S+|-\S+))*\s+(?:t|(?:run\s+)?(?:test|lint|build|type-?check|check|e2e)(?:[:-]\S+)?)`,
       'jest|vitest|pytest|tsc|eslint|mypy|rspec|ctest|xcodebuild',
       'ruff check|biome (?:check|lint)|playwright test|deno (?:test|check|lint)',
-      '(?:ng|nx) (?:test|build|lint|affected)|cargo (?:test|check)|go (?:test|vet)|dotnet test',
+      '(?:ng|nx) (?:test|build|lint|affected)|cargo (?:test|check)|go (?:test|vet)|dotnet (?:test|build)',
       String.raw`make (?:test|check)|swift (?:test|build)|mvn (?:test|verify)|(?:\./)?gradlew? (?:test|check)`,
       String.raw`claude plugin (?:test|validate)|python3? -m (?:pytest|unittest)|node (?:--test|\S*(?:test|spec|shot\.mjs)\S*)`,
     ].join('|') +

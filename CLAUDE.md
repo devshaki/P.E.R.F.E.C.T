@@ -10,7 +10,7 @@ This repo is the owner's Claude Code setup: a marketplace with two plugins, an i
     - `events.mjs`: zero-token event bus. It writes `~/.claude/perfect/state.json` and `events.jsonl`, tracking mood, helpers and job progress from TaskCreate/TaskUpdate/TodoWrite and the desktop app's `mcp__ccd_turn__update_plan` (shared `applyPlan` in `world/scene.js`). Every write goes through the locked `updateState` in `lib.mjs`.
     - `guard.mjs`: asks before a new file breaks `perfect-locations` in a project's `.claude/conventions.md`.
     - `prompt.mjs`: budget-level notes, the "I don't have more" switch, the taste-feedback nudge. It also reads `limits.json` and ticks dynamic mode.
-    - `post-edit.mjs`: Prettier/ESLint on the touched file plus the slop scan.
+    - `post-edit.mjs`: Prettier/ESLint on the touched file plus the slop scan. On the first UI file a session (or subagent) edits, it also hands over `taste.md`.
     - `session.mjs`: a 1–3 line orientation at session start.
     - `gate.mjs`: the done gate. Records edits, passing checks and `p-critic` runs per session in `state.json`, and blocks Stop once when code was not checked, or a change of 2+ files or 40+ lines was not reviewed. It cannot see edits made through the shell, and a piped test command counts as passing.
     - `deps.mjs`: asks before a new package (install command or `package.json` edit).

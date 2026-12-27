@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // PostToolUse on Edit/Write/MultiEdit: format + lint the touched file with the project's
-// own tools, and scan the new text for AI slop. Reports problems only; silent when clean.
+// own tools, and scan the new text for AI slop. Silent when clean, apart from
+// handing over the taste profile on the first UI edit.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { appendEvent, emitContext, projectSwitches, readStdinJSON, updateState } from './lib.mjs';
+import { appendEvent, emitContext, projectSwitches, readStdinJSON, STATE_DIR, updateState } from './lib.mjs';
 
 const input = await readStdinJSON();
 const toolInput = input.tool_input || {};
@@ -18,10 +19,26 @@ const CODE = new Set(['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'html', 'scss', 'c
 if (!CODE.has(ext) && ext !== 'json') process.exit(0);
 
 const findings = [];
+let taste = '';
 
 // Remember recent UI work so the prompt hook can catch design feedback on the preview.
 if (/^(html|scss|css|vue|svelte)$/.test(ext) || /\.component\.(ts|tsx)$|\.(tsx|jsx)$/.test(file)) {
-  updateState((state) => ({ ...state, lastUiAt: Date.now() }));
+  let profile = '';
+  try {
+    profile = fs.readFileSync(path.join(STATE_DIR, 'taste.md'), 'utf8');
+  } catch {
+    // no profile yet
+  }
+  const reader = `${input.session_id}:${input.agent_id || 'main'}`;
+  const wanted = switches.taste !== false && /^- /m.test(profile);
+  updateState((state) => {
+    const tasted = state.tasted || [];
+    if (!wanted || tasted.includes(reader)) return { ...state, lastUiAt: Date.now() };
+    taste =
+      `perfect: the user's design taste. Check this UI work against it and fix what breaks it. ` +
+      `When they repeat a point, raise its (×N); ×3 is a hard rule.\n${profile}`;
+    return { ...state, lastUiAt: Date.now(), tasted: [...tasted, reader].slice(-50) };
+  });
 }
 
 /** Nearest directory (walking up from the file) that has node_modules/.bin/<tool>. */
@@ -71,7 +88,7 @@ if (switches.slop !== false && CODE.has(ext)) {
     [/console\.(log|debug)\(/, 'console.log left in: remove it or use the project logger', isTest || isScript ? [] : null],
     [/\b(TODO|FIXME|XXX)\b/, 'TODO/FIXME: finish it now or ask the user', null],
     [/(\.\.\.\s*(rest|existing) (of )?(the )?code|your code here|implement (me|this)|lorem ipsum)/i, 'placeholder text', null],
-    [/^\s*\/\/\s*(const|let|return|if|for|await|this\.|import)\b/m, 'commented-out code: delete it', null],
+    [/^\s*\/\/\s*((const|let)\s+[\w{[].*=|(if|for)\s*\(|return\b.*;|await\s.*\(|this\.\w+.*[(=]|import\s.*['"];?\s*$|this\.[\w.]+\s*(\+\+|--|[-+*/]=)|\}\s*else\b.*\{)/m, 'commented-out code: delete it', null],
     [/\b(it|test|describe)\.(skip|only)\(|^\s*(fit|fdescribe|xit|xdescribe)\(/m, 'skipped or focused test: fix it, never switch it off', null],
     [/@ts-(ignore|nocheck)|eslint-disable/, 'type or lint check silenced: fix the cause', null],
     [/catch\s*(\([^)]*\))?\s*\{\s*\}/, 'empty catch: handle the error or let it throw', null],
@@ -89,5 +106,7 @@ if (switches.slop !== false && CODE.has(ext)) {
 if (findings.length) {
   updateState((state) => ({ ...state, mood: 'grumpy', moodAt: Date.now() }));
   appendEvent({ ev: 'Slop', file: path.basename(file), sid: input.session_id });
-  emitContext('PostToolUse', `perfect checks on ${path.relative(projectDir || '', file)}:\n${findings.join('\n')}`);
 }
+
+const report = findings.length ? `perfect checks on ${path.relative(projectDir || '', file)}:\n${findings.join('\n')}` : '';
+if (report || taste) emitContext('PostToolUse', [report, taste].filter(Boolean).join('\n\n'));

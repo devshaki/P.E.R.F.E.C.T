@@ -306,7 +306,7 @@ test('done gate counts real checks only, and leaves docs alone', () => {
     send({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command } });
     return send({ hook_event_name: 'Stop' }) !== '';
   };
-  const checks = ['npm t', 'npm run type-check', 'npm -w web test', 'pnpm --filter web test', 'yarn workspace web test', 'cd web && CI=1 npx jest', 'node test/run.mjs', 'ruff check .', './gradlew test', 'perfect run -- npm test'];
+  const checks = ['dotnet build Panther.sln', 'npm run build-node-libs', 'npm t', 'npm run type-check', 'npm -w web test', 'pnpm --filter web test', 'yarn workspace web test', 'cd web && CI=1 npx jest', 'node test/run.mjs', 'ruff check .', './gradlew test', 'perfect run -- npm test'];
   const others = ['cat jest.config.js', 'grep -rn eslint .', 'npm install -D vitest', 'git commit -m "fix jest"'];
   checks.forEach((c, i) => assert.equal(blocked(c, i), false, c));
   others.forEach((c, i) => assert.equal(blocked(c, 100 + i), true, c));
@@ -341,4 +341,41 @@ test('post-edit never repeats a secret, and ignores ordinary key names', () => {
     assert.doesNotMatch(out, /abcd1234/);
   }
   assert.equal(scan('c.ts', "const TOKEN_KEY = 'app.auth.token.v1';\nconst passwordLabel = 'settings.password.label';\nconst c = '.sk-loading-spinner-container-large';"), '');
+});
+
+test('a comment in prose is not commented-out code', () => {
+  const dir = tmp('prose');
+  const scan = (content) => {
+    const file = path.join(dir, 'a.ts');
+    fs.writeFileSync(file, content);
+    return hook('post-edit.mjs', { tool_input: { file_path: file, content } }, { CLAUDE_PROJECT_DIR: dir, CLAUDE_CONFIG_DIR: tmp('prose-cfg') });
+  };
+  for (const prose of ['// if the start is less than 1 min before a recording, clamp it', '// for each channel we keep one socket', '// return early when offline', '// let the server decide', '// import order matters here', "// import the user's file"]) {
+    assert.equal(scan(prose), '', prose);
+  }
+  for (const code of ['// const total = sum(items);', '// if (ready) {', '// return value;', '// await this.save(item);', "// import { x } from './x';", '// this.socket.close();', '// this.count++;', '// } else if (x) {']) {
+    assert.match(scan(code), /commented-out code/, code);
+  }
+});
+
+test('the first UI edit of a session brings the taste profile with it', () => {
+  const dir = tmp('taste');
+  const cfg = tmp('taste-cfg');
+  const env = { CLAUDE_PROJECT_DIR: dir, CLAUDE_CONFIG_DIR: cfg };
+  const edit = (name, extra = {}) => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, 'a { color: red; }');
+    return hook('post-edit.mjs', { session_id: 's1', tool_input: { file_path: file }, ...extra }, env);
+  };
+  assert.equal(edit('a.scss'), '', 'no profile yet');
+  fs.mkdirSync(path.join(cfg, 'perfect'), { recursive: true });
+  fs.writeFileSync(path.join(cfg, 'perfect', 'taste.md'), '# My design taste\n- No orange (×1)\n');
+  assert.equal(edit('a.service.ts'), '', 'not a UI file');
+  assert.match(edit('a.scss'), /No orange/);
+  assert.equal(edit('b.html'), '', 'once per session');
+  assert.match(edit('b.html', { agent_id: 'builder-1' }), /No orange/, 'a subagent has its own context');
+  assert.match(edit('c.scss', { session_id: 's2' }), /No orange/);
+  fs.mkdirSync(path.join(dir, '.claude'));
+  fs.writeFileSync(path.join(dir, '.claude', 'perfect.json'), '{"taste": false}');
+  assert.equal(edit('d.scss', { session_id: 's3' }), '');
 });
