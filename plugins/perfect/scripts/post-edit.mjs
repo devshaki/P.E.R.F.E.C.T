@@ -62,17 +62,27 @@ if (switches.slop !== false && CODE.has(ext)) {
     .join('\n');
   const isTest = /\.(spec|test)\.[jt]sx?$/.test(file);
   const isScript = /(^|\/)(scripts|bin|tools)\//.test(file) || ext === 'mjs';
+  // A value with a digit that is not a dotted i18n or storage key.
+  const SECRET = /(api[_-]?key|secret|password|token)\w*['"]?(\s*:\s*\w+)?\s*[:=]\s*['"](?=[^'"\s]*\d)(?![a-z0-9]+(\.[a-z0-9]+)+['"])[^'"\s]{12,}['"]|\b(sk-(?=[\w-]*\d)[\w-]{20,}|AKIA[0-9A-Z]{16}|ghp_\w{36})\b/i;
+  // Wider than SECRET: when in doubt, do not repeat the line.
+  const LOOSE_SECRET = /(key|secret|password|token)[^'"]*['"][^'"\s]{12,}['"]/i;
   const rules = [
     [/(:\s*any\b|<any>|\bas any\b)/, '`any` type: use the real type (check the shared lib first)', ['ts', 'tsx']],
     [/console\.(log|debug)\(/, 'console.log left in: remove it or use the project logger', isTest || isScript ? [] : null],
     [/\b(TODO|FIXME|XXX)\b/, 'TODO/FIXME: finish it now or ask the user', null],
     [/(\.\.\.\s*(rest|existing) (of )?(the )?code|your code here|implement (me|this)|lorem ipsum)/i, 'placeholder text', null],
     [/^\s*\/\/\s*(const|let|return|if|for|await|this\.|import)\b/m, 'commented-out code: delete it', null],
+    [/\b(it|test|describe)\.(skip|only)\(|^\s*(fit|fdescribe|xit|xdescribe)\(/m, 'skipped or focused test: fix it, never switch it off', null],
+    [/@ts-(ignore|nocheck)|eslint-disable/, 'type or lint check silenced: fix the cause', null],
+    [/catch\s*(\([^)]*\))?\s*\{\s*\}/, 'empty catch: handle the error or let it throw', null],
+    [SECRET, 'possible secret in the code: move it to config or env', isTest ? [] : null],
   ];
   for (const [pattern, message, exts] of rules) {
     if (exts && !exts.includes(ext)) continue;
-    const line = added.split('\n').find((l) => pattern.test(l));
-    if (line) findings.push(`slop: ${message} → \`${line.trim().slice(0, 80)}\``);
+    const found = pattern.exec(added);
+    if (!found) continue;
+    const line = added.slice(added.lastIndexOf('\n', found.index) + 1).split('\n')[0];
+    findings.push(SECRET.test(line) || LOOSE_SECRET.test(line) ? `slop: ${message}` : `slop: ${message} → \`${line.trim().slice(0, 80)}\``);
   }
 }
 

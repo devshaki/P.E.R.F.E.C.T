@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BUDDY_FILE, CLAUDE_DIR, config, readJSON, saveConfig, SETTINGS_FILE, STATE_DIR, writeJSON } from './lib.mjs';
-import { setMode } from './modes.mjs';
+import { MAIN_MODELS, setMode } from './modes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [action, repo] = process.argv.slice(2);
@@ -57,6 +57,13 @@ function remove() {
     delete settings.env.CLAUDE_CODE_SUBAGENT_EFFORT;
     delete settings.env.PONYTAIL_SUBAGENT_MATCHER;
     if (!Object.keys(settings.env).length) delete settings.env;
+  }
+  if (settings.modelSettings) {
+    for (const model of MAIN_MODELS) {
+      delete settings.modelSettings[model]?.effortLevel;
+      if (!Object.keys(settings.modelSettings[model] ?? {}).length) delete settings.modelSettings[model];
+    }
+    if (!Object.keys(settings.modelSettings).length) delete settings.modelSettings;
   }
   delete settings.effortLevel;
   delete settings.model;

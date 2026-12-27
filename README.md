@@ -30,7 +30,7 @@ The installer backs up `~/.claude/settings.json` first and only changes what it 
 | UI harness | `.claude/ui-harness/` per project: login once, screenshot routes, replay flows, mock APIs. Reused, never rewritten |
 | Taste memory | Every UI preview's feedback goes into `~/.claude/perfect/taste.md`; said 3 times, it becomes a hard rule |
 | Skills | angular (on top of the official angular/skills), nestjs, ui-design (routes to Impeccable / Taste / UI UX Pro Max / frontend-design), clean-code, workflow, ship |
-| Quality hooks | Prettier + ESLint on the edited file, slop scan (`any`, logs, TODOs, placeholders, commented-out code), errors only |
+| Quality hooks | Prettier + ESLint on the edited file, slop scan (`any`, logs, TODOs, placeholders, commented-out code, skipped tests, silenced checks, empty catches, secrets), errors only. A done gate sends Claude back once if changed code was not tested or reviewed, and you are asked before a new dependency is added |
 | Desktop app | Fully supported: a status row above the prompt box (buddy, budget, the model in use, context, 5h window, job progress) replaces the terminal status line and feeds dynamic mode; `/world` and `/look` |
 | Companion | A buddy in the status line whose mood follows real events (zero tokens), plus a live World view with job progress: `perfect world pitcrew` or `/world` in the desktop app |
 | Themes | Launch, Panther, Midnight Neon, Desert, Paper, Mono Pro for the terminal (`/theme`), status line (`perfect palette`) and desktop app (`/look`) |
@@ -42,7 +42,7 @@ The installer backs up `~/.claude/settings.json` first and only changes what it 
 plugins/perfect/                  the main plugin
   commands/perfect.md             the /perfect front door
   skills/                         project-conventions, ui-harness, angular, nestjs, ui-design, clean-code, workflow, ship
-  hooks/hooks.json                event bus, guard, prompt notes, post-edit checks
+  hooks/hooks.json                event bus, guards, done gate, prompt notes, post-edit checks
   scripts/                        hook scripts, status line, mode engine (zero dependencies)
   templates/                      agent templates, global CLAUDE.md block, taste.md
   themes/                         six terminal themes
@@ -51,6 +51,7 @@ plugins/perfect/                  the main plugin
 plugins/perfect-desk/             desktop app mod: World pane + app looks
 docs/                             tutorial (generated from the code by docs/build.mjs)
 test/run.mjs                      end-to-end checks
+plugins/perfect/evals/            skill evals: does Claude pick the skill and get the right answer?
 install.sh
 ```
 
@@ -62,6 +63,24 @@ npm test
 
 ```bash
 npm run docs
+```
+
+After a new model ships or a skill's text changes, run the skill evals. They make real model calls on your plan and need `claude auth login` once:
+
+```bash
+npm run eval
+```
+
+To check that the reviewer still catches planted bugs:
+
+```bash
+npm run eval:reviewer
+```
+
+To compare with an older model, pin it:
+
+```bash
+npm run eval -- --model claude-opus-5-5
 ```
 
 After editing `plugins/perfect/world/scene.js`, run `npm run sync-scene` (the test checks that the desktop copy matches).

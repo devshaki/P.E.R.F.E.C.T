@@ -104,6 +104,9 @@ export function renderAgents(level) {
   }
 }
 
+// Aliases, not model IDs, so the entries keep matching when a new Opus or Sonnet ships.
+export const MAIN_MODELS = ['opus', 'sonnet'];
+
 /** Write the level into settings: main model + effort, and defaults for ad-hoc subagents. */
 export function applyLevel(level) {
   const l = LEVELS[level];
@@ -111,6 +114,11 @@ export function applyLevel(level) {
   const settings = readJSON(SETTINGS_FILE, {});
   settings.model = l.main[0];
   settings.effortLevel = l.main[1];
+  // Claude Code ignores the key above in user settings from Opus 5.5 and Sonnet 5.5 on; those read modelSettings.
+  settings.modelSettings = { ...settings.modelSettings };
+  for (const model of MAIN_MODELS) {
+    settings.modelSettings[model] = { ...settings.modelSettings[model], effortLevel: l.main[1] };
+  }
   settings.env = {
     ...settings.env,
     CLAUDE_CODE_SUBAGENT_MODEL: l.builder[0],

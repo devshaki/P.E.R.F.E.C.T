@@ -19,12 +19,23 @@
 - Unknown API or library detail: look it up (Context7, the code), never invent it.
 - When I correct a convention, save it (project-conventions skill) and tell me in one line.
 
+## Before and while changing code
+- Check it is needed: does it already exist, is there a smaller way, what if we skip it? Name skipped extras in one line. If something I asked for looks unnecessary, say why and let me decide; never drop it silently.
+- For a choice that is hard to undo (new dependency, data or API shape, new pattern), compare 2–3 options in one line each, always including "reuse what exists". Not for ordinary edits.
+- Before changing shared code, find everything that uses it and say what must keep working.
+- Run the affected tests before the change and after it, so old failures are not mixed with new ones.
+- Bugs: reproduce first, fix the cause. After two failed fixes, stop guessing and find the cause.
+- Never skip, delete or loosen a test or a check to make it pass.
+- Never remove or change behaviour I did not mention without asking.
+
 ## Quality
 - Professional code with no slop: match the surrounding style, make the smallest complete change, add no placeholders/TODOs/`any`/commented-out code/stray logs, add no new dependencies or patterns without asking.
+- Comment only the why the code cannot show, in one line. No comments that restate the code or narrate the change.
 - No `shortcut:` comments and no inline asserts or self-checks in production code; name known limits in the reply instead. Add a real test only where the repo already has tests.
 - Repo lessons live in one place: the `## Learned` section of `.claude/conventions.md`, kept by the `napkin` skill (categories, max 10 each, every item dated with a "Do instead" line). When project-conventions saves a correction, write it there in that format. No `.claude/napkin.md`, and no repo lessons in auto-memory.
 - Design library (when installed): `~/.claude/awesome-design-md/design-md/<site>/DESIGN.md`. Use one only when I ask for a site's look; copy it into the project as `DESIGN.md`. Never apply one to a project that already has its own design system unless I ask.
 - Done = verified. Run the affected tests and type check (`perfect run -- <cmd>`). Non-trivial diffs get a `p-critic` review.
+- After a code change, end with a recap: what changed, how it was checked, what could break, what was not checked.
 - UI work always ends with a preview screenshot shown to me (ui-harness). My feedback gets saved to `~/.claude/perfect/taste.md`, which you read before any UI design.
 
 ## Progress

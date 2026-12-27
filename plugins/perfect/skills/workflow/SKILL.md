@@ -28,7 +28,7 @@ If the request is missing something you can't find in the repo (which screen, wh
 `p-critic`, stage 1: did it do what was asked (spec)? Stage 2: quality, conventions, slop. Fix the findings with the builder, then re-review only what changed.
 
 ## 5. Finish
-Run tests and the type check, plus a UI screenshot if a screen changed. Give a 3–5 line summary for the user: what changed, how it was verified, and anything left open.
+Run tests and the type check, plus a UI screenshot if a screen changed. Give the user the recap: what changed, how it was checked, what could break, what was not checked.
 
 ## Budget awareness
 Read the budget level from the latest "Budget level" note (or `perfect status`).

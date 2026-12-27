@@ -166,7 +166,7 @@ test('status line renders model, effort, context and the 5h window', () => {
 test('installer applies and removes cleanly, keeping the user\'s own CLAUDE.md text', () => {
   const cfg = tmp('install');
   fs.writeFileSync(path.join(cfg, 'CLAUDE.md'), '# My own rules\n');
-  fs.writeFileSync(path.join(cfg, 'settings.json'), JSON.stringify({ theme: 'dark' }));
+  fs.writeFileSync(path.join(cfg, 'settings.json'), JSON.stringify({ theme: 'dark', modelSettings: { opus: { autoCompactWindow: 500000 } } }));
   const run = (...args) => execFileSync('node', [path.join(PLUGIN, 'scripts', 'install-settings.mjs'), ...args], { env: { ...process.env, CLAUDE_CONFIG_DIR: cfg }, encoding: 'utf8' });
   run('apply', REPO);
   run('apply', REPO); // idempotent
@@ -175,12 +175,14 @@ test('installer applies and removes cleanly, keeping the user\'s own CLAUDE.md t
   assert.match(md, /# My own rules/);
   const settings = JSON.parse(fs.readFileSync(path.join(cfg, 'settings.json'), 'utf8'));
   assert.match(settings.statusLine.command, /statusline\.mjs/);
+  assert.deepEqual(settings.modelSettings, { opus: { autoCompactWindow: 500000, effortLevel: 'high' }, sonnet: { effortLevel: 'high' } });
   assert.ok(fs.existsSync(path.join(cfg, 'agents', 'p-critic.md')));
   run('remove');
   assert.doesNotMatch(fs.readFileSync(path.join(cfg, 'CLAUDE.md'), 'utf8'), /perfect:begin/);
   const restored = JSON.parse(fs.readFileSync(path.join(cfg, 'settings.json'), 'utf8'));
   assert.equal(restored.statusLine, undefined);
   assert.equal(restored.theme, 'dark');
+  assert.deepEqual(restored.modelSettings, { opus: { autoCompactWindow: 500000 } });
   assert.ok(!fs.existsSync(path.join(cfg, 'agents', 'p-critic.md')));
 });
 
@@ -224,4 +226,119 @@ test('only the front door shows in the / menu, so /perfect cannot complete to a 
     assert.match(front, /^user-invocable: false$/m, `${name} is in the / menu`);
   }
   assert.deepEqual(fs.readdirSync(path.join(PLUGIN, 'commands')), ['perfect.md']);
+});
+
+test('done gate sends Claude back once when code changed without a check or a review', () => {
+  const project = tmp('gate');
+  const env = { CLAUDE_PROJECT_DIR: project, CLAUDE_CONFIG_DIR: tmp('gate-cfg') };
+  const send = (input) => hook('gate.mjs', { session_id: 's1', ...input }, env);
+  const edit = (rel, text = 'const a = 1;') => send({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: path.join(project, rel), new_string: text } });
+  const bash = (command, ev = 'PostToolUse') => send({ hook_event_name: ev, tool_name: 'Bash', tool_input: { command } });
+  const stop = (extra = {}) => send({ hook_event_name: 'Stop', ...extra });
+  const reason = (out) => JSON.parse(out).reason;
+
+  edit('README.md');
+  assert.equal(stop(), '', 'docs alone need nothing');
+  edit('src/a.ts');
+  bash('npm test', 'PostToolUseFailure');
+  assert.equal(stop({ stop_hook_active: true }), '', 'never blocks twice in a row');
+  const first = reason(stop());
+  assert.match(first, /test/);
+  assert.doesNotMatch(first, /p-critic/, 'one small file needs no review');
+  assert.equal(stop(), '', 'asks once per change');
+  edit('src/b.ts');
+  bash('ls src');
+  assert.match(reason(stop()), /p-critic/);
+  edit('src/b.ts');
+  bash('perfect run -- npx jest src');
+  assert.equal(stop({ background_tasks: [{ type: 'subagent', agent_type: 'p-critic' }] }), '', 'waits for a running reviewer');
+  send({ hook_event_name: 'SubagentStop', agent_type: 'p-critic' });
+  assert.equal(stop(), '');
+  edit('src/a.ts');
+  bash('npm test');
+  assert.equal(stop(), '', 'a small fix after the review needs no second review');
+
+  fs.mkdirSync(path.join(project, '.claude'));
+  fs.writeFileSync(path.join(project, '.claude', 'perfect.json'), '{"gate": false}');
+  edit('src/c.ts');
+  assert.equal(stop(), '');
+});
+
+test('post-edit flags cheats and secrets, not ordinary code', () => {
+  const dir = tmp('cheats');
+  const scan = (name, content) => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, content);
+    return hook('post-edit.mjs', { tool_input: { file_path: file, content } }, { CLAUDE_PROJECT_DIR: dir, CLAUDE_CONFIG_DIR: tmp('cheats-cfg') });
+  };
+  assert.match(scan('a.spec.ts', "it.skip('adds', () => {});"), /skipped or focused test/);
+  assert.match(scan('b.spec.ts', "  fdescribe('x', () => {});"), /skipped or focused test/);
+  assert.match(scan('c.ts', '// @ts-ignore\nrun();'), /silenced/);
+  assert.match(scan('d.ts', 'try {\n  run();\n} catch (error) {\n}'), /empty catch/);
+  const secret = scan('e.ts', "const apiKey = 'abcd1234efgh5678';");
+  assert.match(secret, /secret/);
+  assert.doesNotMatch(secret, /abcd1234/, 'the value is not repeated');
+  assert.equal(scan('f.ts', "chart.fit();\nconst tokenName = 'auth';\ntry { run(); } catch (error) { report(error); }"), '');
+});
+
+test('dependency guard asks before a new package arrives', () => {
+  const project = tmp('deps');
+  const manifest = path.join(project, 'package.json');
+  fs.writeFileSync(manifest, JSON.stringify({ dependencies: { express: '^4.0.0' } }, null, 2));
+  const env = { CLAUDE_PROJECT_DIR: project, CLAUDE_CONFIG_DIR: tmp('deps-cfg') };
+  const ask = (tool_name, tool_input) => hook('deps.mjs', { tool_name, tool_input }, env);
+  assert.match(ask('Bash', { command: 'npm install --save-dev lodash' }), /lodash/);
+  assert.match(ask('Bash', { command: 'cd app && pnpm add zod' }), /zod/);
+  for (const command of ['npm install', 'npm ci', 'npm test', 'npm install --prefix .claude/ui-harness', 'pip install -r requirements.txt', 'npm install 2>&1 | tail -3']) {
+    assert.equal(ask('Bash', { command }), '', command);
+  }
+  assert.match(ask('Edit', { file_path: manifest, old_string: '"express": "^4.0.0"', new_string: '"express": "^4.0.0",\n    "axios": "^1.0.0"' }), /axios/);
+  assert.equal(ask('Edit', { file_path: manifest, old_string: '^4.0.0', new_string: '^5.0.0' }), '', 'a version bump is not a new package');
+  assert.match(ask('Write', { file_path: manifest, content: '{"devDependencies":{"vite":"1"}}' }), /vite/);
+});
+
+test('done gate counts real checks only, and leaves docs alone', () => {
+  const project = tmp('checks');
+  const env = { CLAUDE_PROJECT_DIR: project, CLAUDE_CONFIG_DIR: tmp('checks-cfg') };
+  const blocked = (command, i) => {
+    const send = (input) => hook('gate.mjs', { session_id: `s${i}`, ...input }, env);
+    send({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: path.join(project, 'src/a.ts'), new_string: 'x' } });
+    send({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command } });
+    return send({ hook_event_name: 'Stop' }) !== '';
+  };
+  const checks = ['npm t', 'npm run type-check', 'npm -w web test', 'pnpm --filter web test', 'yarn workspace web test', 'cd web && CI=1 npx jest', 'node test/run.mjs', 'ruff check .', './gradlew test', 'perfect run -- npm test'];
+  const others = ['cat jest.config.js', 'grep -rn eslint .', 'npm install -D vitest', 'git commit -m "fix jest"'];
+  checks.forEach((c, i) => assert.equal(blocked(c, i), false, c));
+  others.forEach((c, i) => assert.equal(blocked(c, 100 + i), true, c));
+  const send = (input) => hook('gate.mjs', { session_id: 'docs', ...input }, env);
+  send({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: path.join(project, 'docs/index.html'), new_string: 'x' } });
+  assert.equal(send({ hook_event_name: 'Stop' }), '');
+});
+
+test('dependency guard reads commands the way a shell would', () => {
+  const project = tmp('deps-cmd');
+  fs.writeFileSync(path.join(project, 'package.json'), '{"dependencies":{"express":"1"}}');
+  const env = { CLAUDE_PROJECT_DIR: project, CLAUDE_CONFIG_DIR: tmp('deps-cmd-cfg') };
+  const ask = (command) => hook('deps.mjs', { tool_name: 'Bash', cwd: project, tool_input: { command } }, env);
+  for (const command of ['CI=1 npm i lodash', 'sudo npm i lodash', '(npm i lodash)', 'npm --prefix web i lodash', 'pnpm -w add lodash', 'pnpm --filter web add lodash', 'python -m pip install lodash', 'uv add lodash', 'npm i "lodash"']) {
+    assert.match(ask(command), /lodash/, command);
+  }
+  for (const command of ['npm install --registry https://r.example', 'npm install --loglevel error', 'npm install --omit dev', 'pnpm install --dir web', 'pip install --requirement requirements.txt', 'npm install > log.txt', 'npm install # restore deps', 'npm install & npm test', 'npm install express@5', 'git commit -m "notes\nnpm install foo"', "cat <<'END'\nnpm install foo\nEND"]) {
+    assert.equal(ask(command), '', command);
+  }
+});
+
+test('post-edit never repeats a secret, and ignores ordinary key names', () => {
+  const dir = tmp('secrets');
+  const scan = (name, content) => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, content);
+    return hook('post-edit.mjs', { tool_input: { file_path: file, content } }, { CLAUDE_PROJECT_DIR: dir, CLAUDE_CONFIG_DIR: tmp('secrets-cfg') });
+  };
+  for (const [name, content] of [['a.ts', "const apiKey: any = 'abcd1234efgh5678';"], ['b.spec.ts', "it.only(x); const password = 'abcd1234efgh5678';"]]) {
+    const out = scan(name, content);
+    assert.match(out, /slop/);
+    assert.doesNotMatch(out, /abcd1234/);
+  }
+  assert.equal(scan('c.ts', "const TOKEN_KEY = 'app.auth.token.v1';\nconst passwordLabel = 'settings.password.label';\nconst c = '.sk-loading-spinner-container-large';"), '');
 });
